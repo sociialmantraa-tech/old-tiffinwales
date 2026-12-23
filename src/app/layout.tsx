@@ -6,6 +6,7 @@ import { SubscriptionTrackerBanner } from "@/components/SubscriptionTrackerBanne
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
+import { LocationSwitchModal } from "@/components/LocationSwitchModal";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { NavigationProgressBar } from "@/components/NavigationProgressBar";
 import { BottomNav } from "@/components/BottomNav";
@@ -67,6 +68,7 @@ export default function RootLayout({
           <main>{children}</main>
           <Footer />
           <CartDrawer />
+          <LocationSwitchModal />
           <WhatsAppButton />
           <BottomNav />
         </CartProvider>

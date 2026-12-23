@@ -1,6 +1,7 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
 import { getProductBySlug, getProducts } from '@/lib/api';
+import { getPrimaryLocationForProduct, productBelongsToLocation } from '@/lib/locations';
 import { ProductDetailClient } from './ProductDetailClient';
 
 interface ProductPageProps {
@@ -42,8 +43,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const allProducts = await getProducts();
+  const primaryLoc = getPrimaryLocationForProduct(product);
   const relatedProducts = allProducts
-    .filter((p) => p.id !== product.id && p.isVeg === product.isVeg)
+    .filter(
+      (p) =>
+        p.id !== product.id &&
+        productBelongsToLocation(p, primaryLoc) &&
+        p.isVeg === product.isVeg
+    )
     .slice(0, 4);
 
   return (

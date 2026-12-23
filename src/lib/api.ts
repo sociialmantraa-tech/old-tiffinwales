@@ -1,5 +1,6 @@
 import { Product, MealPlanTier } from './types';
 import { FALLBACK_PRODUCTS, MEAL_PLAN_TIERS, WEEKLY_MENU_SCHEDULE, SERVICE_ZIP_CODES } from './fallback-data';
+import { LocationSlug, productBelongsToLocation } from './locations';
 
 const WP_API_BASE = 'https://tiffinwales.com/wp-json';
 
@@ -65,7 +66,7 @@ export async function getProducts(): Promise<Product[]> {
   inFlightPromise = (async () => {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 2000);
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
 
       const res = await fetch(`${WP_API_BASE}/wc/store/v1/products?per_page=100`, {
         signal: controller.signal,
@@ -97,8 +98,18 @@ export async function getProducts(): Promise<Product[]> {
         const rawPrice = p.prices?.price ? parseFloat(p.prices.price) / 100 : 14.99;
         const regularPrice = p.prices?.regular_price ? parseFloat(p.prices.regular_price) / 100 : rawPrice;
         const cats = (p.categories || []).map((c: any) => (c.name || '').replace(/&amp;/g, '&'));
+        const catSlugs = (p.categories || []).map((c: any) => (c.slug || '').toLowerCase());
         const nameLower = (p.name || '').toLowerCase();
         const slugLower = (p.slug || '').toLowerCase();
+
+        // Derive kitchen location(s) from WordPress location categories
+        const locationSlugs: string[] = [];
+        if (catSlugs.includes('location-chelmsford') || slugLower.startsWith('jb-')) {
+          locationSlugs.push('chelmsford');
+        }
+        if (catSlugs.includes('location-cambridge') || (!slugLower.startsWith('jb-') && locationSlugs.length === 0)) {
+          locationSlugs.push('cambridge');
+        }
 
         const isExplicitNonVeg =
           slugLower === 'non-veg' ||
@@ -111,7 +122,10 @@ export async function getProducts(): Promise<Product[]> {
           nameLower.includes('meat') ||
           nameLower.includes('non-veg');
 
-        const isMealPlan = slugLower.includes('days-meal') || slugLower.includes('tiffin') || slugLower === 'non-veg';
+        const isMealPlan =
+          slugLower.includes('days-meal') ||
+          slugLower.includes('tiffin') ||
+          slugLower === 'non-veg';
         const isVeg = !isExplicitNonVeg;
 
         if (slugLower === 'non-veg' && !cats.includes('Non-Veg')) {
@@ -120,7 +134,7 @@ export async function getProducts(): Promise<Product[]> {
 
         return {
           id: p.id,
-          name: (p.name || '').replace(/&#038;/g, '&'),
+          name: (p.name || '').replace(/&#038;/g, '&').replace(/&amp;/g, '&'),
           slug: p.slug,
           price: rawPrice,
           regularPrice: regularPrice,
@@ -130,6 +144,8 @@ export async function getProducts(): Promise<Product[]> {
           images: (p.images || []).map((i: any) => getOptimizedImageUrl(i.src)),
           primaryImage: getOptimizedImageUrl(p.images?.[0]?.src),
           categories: cats,
+          categorySlugs: catSlugs,
+          locationSlugs,
           isMealPlan,
           isVeg,
           attributes: p.attributes || [],
@@ -157,6 +173,11 @@ export async function getProducts(): Promise<Product[]> {
   })();
 
   return inFlightPromise;
+}
+
+export async function getProductsByLocation(locationSlug: LocationSlug): Promise<Product[]> {
+  const products = await getProducts();
+  return products.filter((p) => productBelongsToLocation(p, locationSlug));
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {

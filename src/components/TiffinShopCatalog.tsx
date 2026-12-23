@@ -4,7 +4,9 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Product } from '@/lib/types';
-import { Search, ArrowRight } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
+import { KITCHEN_LOCATIONS, productBelongsToLocation } from '@/lib/locations';
+import { Search, ArrowRight, MapPin } from 'lucide-react';
 import styles from './TiffinShopCatalog.module.css';
 
 interface TiffinShopCatalogProps {
@@ -36,24 +38,42 @@ const EXACT_WC_ORDER = [
 ];
 
 export const TiffinShopCatalog: React.FC<TiffinShopCatalogProps> = ({ initialProducts }) => {
+  const { selectedLocationSlug, selectedLocation, setSelectedLocation } = useCart();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('default');
   const [displayCount, setDisplayCount] = useState<number>(12);
 
   // Categories list tailored strictly for Tiffins & Meal Plans (no extra order products)
-  const categories = [
-    { id: 'all', label: 'All Tiffins & Plans' },
-    { id: 'meal-plans', label: '🍱 2–7 Days Packs' },
-    { id: 'daily-tiffin', label: '🥗 Single Day' },
-    { id: 'veg', label: '🟢 Veg' },
-    { id: 'non-veg', label: '🔴 Non-Veg' },
-    { id: 'mix', label: '🟠 Veg & Non-Veg Mix' },
-  ];
+  const categories =
+    selectedLocationSlug === 'chelmsford'
+      ? [
+          { id: 'all', label: 'All Chelmsford Items' },
+          { id: 'chelmsford-tiffins', label: '🍱 Daily & Weekly Tiffins' },
+          { id: 'chelmsford-snacks', label: '🥟 Vada Pav, Dabeli & Pav Bhaji' },
+          { id: 'chelmsford-sandwiches', label: '🥪 Grilled Sandwiches' },
+          { id: 'chelmsford-drinks', label: '🥤 Drinks & Add-ons' },
+        ]
+      : [
+          { id: 'all', label: 'All Tiffins & Plans' },
+          { id: 'meal-plans', label: '🍱 2–7 Days Packs' },
+          { id: 'daily-tiffin', label: '🥗 Single Day' },
+          { id: 'veg', label: '🟢 Veg' },
+          { id: 'non-veg', label: '🔴 Non-Veg' },
+          { id: 'mix', label: '🟠 Veg & Non-Veg Mix' },
+        ];
 
-  // Exclude extra order products (curries, breads, appetizers, desserts) - strictly show Tiffins & Meal Plans
+  // Strictly scope products to the active kitchen location (never mix Cambridge & Chelmsford)
+  const locationProducts = useMemo(() => {
+    return initialProducts.filter((p) => productBelongsToLocation(p, selectedLocationSlug));
+  }, [initialProducts, selectedLocationSlug]);
+
+  // For Cambridge, strictly show Tiffins & Meal Plans (exclude extra curries/breads); for Chelmsford show all Chelmsford catalog items
   const tiffinProductsOnly = useMemo(() => {
-    return initialProducts.filter(
+    if (selectedLocationSlug === 'chelmsford') {
+      return locationProducts;
+    }
+    return locationProducts.filter(
       (p) =>
         p.isMealPlan ||
         p.categories.includes('Tiffin') ||
@@ -62,7 +82,7 @@ export const TiffinShopCatalog: React.FC<TiffinShopCatalogProps> = ({ initialPro
         p.slug.includes('tiffin') ||
         p.slug === 'non-veg'
     );
-  }, [initialProducts]);
+  }, [locationProducts, selectedLocationSlug]);
 
   // Sort initially by the exact WooCommerce product order from tiffinwales.com
   const sortedInitial = useMemo(() => {
@@ -82,7 +102,18 @@ export const TiffinShopCatalog: React.FC<TiffinShopCatalogProps> = ({ initialPro
     return sortedInitial.filter((p) => {
       // Category Match
       let catMatch = true;
-      if (selectedCategory === 'meal-plans') {
+      if (selectedLocationSlug === 'chelmsford') {
+        const catsLower = p.categories.map((c) => c.toLowerCase());
+        if (selectedCategory === 'chelmsford-tiffins') {
+          catMatch = catsLower.some((c) => c.includes('tiffin')) || p.slug.includes('tiffin');
+        } else if (selectedCategory === 'chelmsford-snacks') {
+          catMatch = catsLower.some((c) => c.includes('snack') || c.includes('pav bhaji'));
+        } else if (selectedCategory === 'chelmsford-sandwiches') {
+          catMatch = catsLower.some((c) => c.includes('sandwich'));
+        } else if (selectedCategory === 'chelmsford-drinks') {
+          catMatch = catsLower.some((c) => c.includes('drink') || c.includes('add-on'));
+        }
+      } else if (selectedCategory === 'meal-plans') {
         catMatch = p.slug.includes('days-meal');
       } else if (selectedCategory === 'daily-tiffin') {
         catMatch = !p.slug.includes('days-meal');
@@ -146,6 +177,57 @@ export const TiffinShopCatalog: React.FC<TiffinShopCatalogProps> = ({ initialPro
 
       {/* 2. Main Shop Catalog Content */}
       <main className={styles.mainContainer}>
+        {/* Kitchen Location Switcher Strip */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+            padding: '12px 16px',
+            marginBottom: '18px',
+            borderRadius: '14px',
+            background: '#fff7ed',
+            border: '1.5px solid #fed7aa',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', color: '#9a3412', fontWeight: 700 }}>
+            <MapPin size={16} style={{ color: '#ff6413' }} />
+            <span>
+              Viewing Kitchen: <strong style={{ color: '#111827' }}>{selectedLocation.name}</strong> ({selectedLocation.address})
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {KITCHEN_LOCATIONS.map((loc) => {
+              const active = loc.slug === selectedLocationSlug;
+              return (
+                <button
+                  key={loc.slug}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLocation(loc.slug);
+                    setSelectedCategory('all');
+                    setDisplayCount(24);
+                  }}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    border: active ? '1.5px solid #ff6413' : '1.5px solid #fdba74',
+                    background: active ? '#ff6413' : '#ffffff',
+                    color: active ? '#ffffff' : '#9a3412',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  📍 {loc.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Category Filters Bar */}
         <div className={styles.categoryBar}>
           <div className={styles.categoryPills}>

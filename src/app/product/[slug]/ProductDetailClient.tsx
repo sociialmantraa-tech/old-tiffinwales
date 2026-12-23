@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Product, CartCustomization } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
+import { getPrimaryLocationForProduct } from '@/lib/locations';
 import { 
   ShoppingBag, 
   Plus, 
@@ -452,6 +453,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
         image: selectedImage || product.primaryImage,
         quantity,
         isMealPlan: true,
+        locationSlug: getPrimaryLocationForProduct(product),
         customization,
       });
 
@@ -496,6 +498,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
         image: selectedImage || product.primaryImage,
         quantity,
         isMealPlan: true,
+        locationSlug: getPrimaryLocationForProduct(product),
         customization,
       });
 
@@ -511,6 +514,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
         image: product.primaryImage,
         quantity,
         isMealPlan: false,
+        locationSlug: getPrimaryLocationForProduct(product),
         customization: { spiceLevel: spiceLevel === 'Mild' ? 'mild' : 'medium' },
       });
     }

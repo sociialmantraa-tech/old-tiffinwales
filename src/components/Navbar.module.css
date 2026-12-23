@@ -567,3 +567,157 @@
     gap: 8px;
   }
 }
+
+
+/* Interactive Kitchen Location Switcher */
+.locationSwitcherWrap {
+  position: relative;
+}
+
+.locationSwitcherBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #fed7aa;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.locationSwitcherBtn:hover {
+  border-color: var(--tw-orange, #ff6413);
+  background: #ffedd5;
+}
+
+.locPinIcon {
+  color: var(--tw-orange, #ff6413);
+  flex-shrink: 0;
+}
+
+.locationDropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 265px;
+  background: #ffffff;
+  border: 1.5px solid #fed7aa;
+  border-radius: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+  padding: 8px;
+  z-index: 200;
+}
+
+.locationDropdownTitle {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #9a3412;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid #ffedd5;
+  margin-bottom: 6px;
+}
+
+.locationOption {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.locationOption:hover {
+  background: #fff7ed;
+}
+
+.locationOptionActive {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.locationOptionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.locationOptionText strong {
+  font-size: 0.86rem;
+  color: #111827;
+}
+
+.locationOptionText span {
+  font-size: 0.74rem;
+  color: #6b7280;
+}
+
+.locCheckIcon {
+  color: var(--tw-orange, #ff6413);
+  flex-shrink: 0;
+}
+
+.mobileLocationBar {
+  padding: 10px 14px;
+  background: #fff7ed;
+  border-bottom: 1px solid #fed7aa;
+}
+
+.mobileLocationLabel {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #9a3412;
+  margin-bottom: 6px;
+}
+
+.mobileLocationPills {
+  display: flex;
+  gap: 8px;
+}
+
+.mobileLocPill {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #fed7aa;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobileLocPillActive {
+  background: var(--tw-orange, #ff6413);
+  border-color: var(--tw-orange, #ff6413);
+  color: #ffffff;
+}
+
+@media (max-width: 1120px) {
+  .navMenu {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .locationSwitcherBtn span {
+    display: none;
+  }
+  .locationSwitcherBtn {
+    padding: 7px 9px;
+  }
+}

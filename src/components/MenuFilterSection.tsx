@@ -5,7 +5,12 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Product } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
-import { Search, ShoppingBag, Plus, Sparkles, Check, ChevronDown } from 'lucide-react';
+import {
+  KITCHEN_LOCATIONS,
+  productBelongsToLocation,
+  getPrimaryLocationForProduct,
+} from '@/lib/locations';
+import { Search, ShoppingBag, Plus, Sparkles, Check, ChevronDown, MapPin } from 'lucide-react';
 import styles from './MenuFilterSection.module.css';
 
 function cleanText(text: string): string {
@@ -30,10 +35,10 @@ interface MenuFilterSectionProps {
 export const MenuFilterSection: React.FC<MenuFilterSectionProps> = ({
   initialProducts,
   hideHeader = false,
-  initialDisplayCount = 4,
-  pageSize = 4,
+  initialDisplayCount = 8,
+  pageSize = 8,
 }) => {
-  const { addToCart } = useCart();
+  const { addToCart, selectedLocationSlug, selectedLocation, setSelectedLocation } = useCart();
   const searchParams = useSearchParams();
   const paramCategory = searchParams.get('category');
 
@@ -48,28 +53,45 @@ export const MenuFilterSection: React.FC<MenuFilterSectionProps> = ({
     }
   }, [paramCategory]);
 
-  // Reset pagination when filter or search changes
+  // Reset pagination when filter, location, or search changes
   useEffect(() => {
     setVisibleCount(initialDisplayCount);
-  }, [selectedCategory, searchQuery, initialDisplayCount]);
+  }, [selectedCategory, searchQuery, selectedLocationSlug, initialDisplayCount]);
 
-  // Filter out the pure subscription packages from a la carte extras
-  const aLaCarteProducts = initialProducts.filter((p) => !p.slug.includes('days-meal'));
+  // Filter strictly by active kitchen location so Cambridge and Chelmsford never mix
+  const locationScopedProducts = initialProducts.filter((p) =>
+    productBelongsToLocation(p, selectedLocationSlug)
+  );
 
-  const categories = [
-    'All',
-    'Veg',
-    'Non-Veg',
-    'Breads',
-    'Samosa',
-    'Mango Lassi',
-    'Desserts'
-  ];
+  // For Cambridge, exclude multi-day subscription packages from a la carte extras
+  const aLaCarteProducts =
+    selectedLocationSlug === 'chelmsford'
+      ? locationScopedProducts
+      : locationScopedProducts.filter((p) => !p.slug.includes('days-meal'));
+
+  const categories =
+    selectedLocationSlug === 'chelmsford'
+      ? [
+          'All',
+          'Daily & Weekly Tiffins',
+          'Special Snacks',
+          'Pav Bhaji & Chole Bhature',
+          'Sandwiches',
+          'Drinks',
+          'Other Add-ons',
+        ]
+      : ['All', 'Veg', 'Non-Veg', 'Breads', 'Samosa', 'Mango Lassi', 'Desserts'];
 
   const filteredProducts = aLaCarteProducts.filter((product) => {
     // Category match
     let matchesCategory = true;
-    if (selectedCategory === 'Veg') {
+    if (selectedLocationSlug === 'chelmsford') {
+      if (selectedCategory !== 'All') {
+        matchesCategory = product.categories.some(
+          (c) => cleanText(c).toLowerCase() === selectedCategory.toLowerCase()
+        );
+      }
+    } else if (selectedCategory === 'Veg') {
       matchesCategory = product.isVeg;
     } else if (selectedCategory === 'Non-Veg') {
       matchesCategory = !product.isVeg;
@@ -108,11 +130,12 @@ export const MenuFilterSection: React.FC<MenuFilterSectionProps> = ({
   const handleQuickAdd = (product: Product) => {
     addToCart({
       productId: product.id,
-      name: product.name,
+      name: cleanText(product.name),
       slug: product.slug,
       price: product.price,
       image: product.primaryImage,
-      isMealPlan: false,
+      isMealPlan: product.isMealPlan,
+      locationSlug: getPrimaryLocationForProduct(product),
     });
 
     // Temporary added state for button
@@ -139,6 +162,56 @@ export const MenuFilterSection: React.FC<MenuFilterSectionProps> = ({
             </p>
           </div>
         )}
+
+        {/* Kitchen Location Switcher Strip */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+            padding: '12px 16px',
+            marginBottom: '20px',
+            borderRadius: '14px',
+            background: '#fff7ed',
+            border: '1.5px solid #fed7aa',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', color: '#9a3412', fontWeight: 700 }}>
+            <MapPin size={16} style={{ color: '#ff6413' }} />
+            <span>
+              Viewing Menu: <strong style={{ color: '#111827' }}>{selectedLocation.name}</strong> ({selectedLocation.address})
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {KITCHEN_LOCATIONS.map((loc) => {
+              const active = loc.slug === selectedLocationSlug;
+              return (
+                <button
+                  key={loc.slug}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLocation(loc.slug);
+                    setSelectedCategory('All');
+                  }}
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '999px',
+                    border: active ? '1.5px solid #ff6413' : '1.5px solid #fdba74',
+                    background: active ? '#ff6413' : '#ffffff',
+                    color: active ? '#ffffff' : '#9a3412',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  📍 {loc.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Search & Category Filter Bar */}
         <div className={styles.controlsBar}>

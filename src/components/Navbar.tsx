@@ -3,8 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { KITCHEN_LOCATIONS, LocationSlug } from '@/lib/locations';
 import { 
   ShoppingBag, 
   User, 
@@ -23,15 +24,30 @@ import {
   Utensils,
   Flame,
   Receipt,
-  Info
+  Info,
+  MapPin,
+  Check
 } from 'lucide-react';
 import styles from './Navbar.module.css';
 
 export const Navbar = () => {
   const pathname = usePathname();
-  const { cartCount, setIsCartOpen, subscription } = useCart();
+  const router = useRouter();
+  const { cartCount, setIsCartOpen, subscription, selectedLocation, selectedLocationSlug, setSelectedLocation } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [locDropdownOpen, setLocDropdownOpen] = useState(false);
+
+  const handleSelectLocation = (slug: LocationSlug) => {
+    setSelectedLocation(slug);
+    setLocDropdownOpen(false);
+    setMobileMenuOpen(false);
+    if (slug === 'chelmsford') {
+      router.push('/chelmsford');
+    } else if (pathname?.startsWith('/chelmsford')) {
+      router.push('/tiffin');
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -55,7 +71,17 @@ export const Navbar = () => {
 
   const navLinks = [
     { name: 'HOME', href: '/', icon: Home },
-    { name: 'TIFFIN', href: '/tiffin', icon: UtensilsCrossed },
+    {
+      name: 'LOCATIONS',
+      href: '/locations',
+      icon: MapPin,
+      children: [
+        { name: 'Cambridge & Boston', href: '/tiffin', icon: MapPin, locationSlug: 'cambridge' as LocationSlug },
+        { name: 'Chelmsford, MA (New)', href: '/chelmsford', icon: MapPin, locationSlug: 'chelmsford' as LocationSlug },
+        { name: 'All Kitchen Locations', href: '/locations', icon: MapPin },
+      ]
+    },
+    { name: 'TIFFIN', href: selectedLocationSlug === 'chelmsford' ? '/chelmsford' : '/tiffin', icon: UtensilsCrossed },
     { 
       name: 'ORDER EXTRAS', 
       href: '/menu', 
@@ -114,13 +140,18 @@ export const Navbar = () => {
                   </Link>
                   <div className={styles.dropdownMenu}>
                     <div className={styles.dropdownInner}>
-                      {link.children.map((child) => {
+                      {link.children.map((child: any) => {
                         const ChildIcon = child.icon;
                         const isCurrent = isLinkActive(child.href);
                         return (
                           <Link
                             key={child.name}
                             href={child.href}
+                            onClick={() => {
+                              if (child.locationSlug) {
+                                setSelectedLocation(child.locationSlug);
+                              }
+                            }}
                             className={`${styles.dropdownItem} ${isCurrent ? styles.dropdownItemActive : ''}`}
                           >
                             <ChildIcon size={15} className={styles.dropdownItemIcon} />
@@ -149,6 +180,43 @@ export const Navbar = () => {
 
         {/* Right Header Actions */}
         <div className={styles.headerActions}>
+          {/* Interactive Kitchen Location Switcher */}
+          <div className={styles.locationSwitcherWrap}>
+            <button
+              type="button"
+              onClick={() => setLocDropdownOpen((prev) => !prev)}
+              className={styles.locationSwitcherBtn}
+              aria-label="Switch Kitchen Location"
+              title="Switch Kitchen Location"
+            >
+              <MapPin size={14} className={styles.locPinIcon} />
+              <span>{selectedLocation.shortName}</span>
+              <ChevronDown size={13} />
+            </button>
+            {locDropdownOpen && (
+              <div className={styles.locationDropdown}>
+                <div className={styles.locationDropdownTitle}>Select Kitchen Location</div>
+                {KITCHEN_LOCATIONS.map((loc) => {
+                  const isActive = loc.slug === selectedLocationSlug;
+                  return (
+                    <button
+                      key={loc.slug}
+                      type="button"
+                      onClick={() => handleSelectLocation(loc.slug)}
+                      className={`${styles.locationOption} ${isActive ? styles.locationOptionActive : ''}`}
+                    >
+                      <div className={styles.locationOptionText}>
+                        <strong>{loc.name}</strong>
+                        <span>{loc.address}, {loc.city}</span>
+                      </div>
+                      {isActive && <Check size={15} className={styles.locCheckIcon} />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           <Link href="/menu" className={styles.iconBtn} aria-label="Search Menu" title="Search Dishes">
             <Search size={19} />
           </Link>
@@ -209,6 +277,22 @@ export const Navbar = () => {
               </button>
             </div>
 
+            <div className={styles.mobileLocationBar}>
+              <span className={styles.mobileLocationLabel}>Active Kitchen:</span>
+              <div className={styles.mobileLocationPills}>
+                {KITCHEN_LOCATIONS.map((loc) => (
+                  <button
+                    key={loc.slug}
+                    type="button"
+                    onClick={() => handleSelectLocation(loc.slug)}
+                    className={`${styles.mobileLocPill} ${selectedLocationSlug === loc.slug ? styles.mobileLocPillActive : ''}`}
+                  >
+                    📍 {loc.shortName}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className={styles.mobileNavLinks}>
               {navLinks.map((link) => {
                 const Icon = link.icon;
@@ -236,14 +320,19 @@ export const Navbar = () => {
                         )}
                       </Link>
                       <div className={styles.mobileSubLinks}>
-                        {link.children.map((child) => {
+                        {link.children.map((child: any) => {
                           const ChildIcon = child.icon;
                           const isChildActive = pathname === child.href;
                           return (
                             <Link
                               key={child.name}
                               href={child.href}
-                              onClick={() => setMobileMenuOpen(false)}
+                              onClick={() => {
+                                if (child.locationSlug) {
+                                  setSelectedLocation(child.locationSlug);
+                                }
+                                setMobileMenuOpen(false);
+                              }}
                               className={`${styles.mobileSubLink} ${isChildActive ? styles.mobileSubActive : ''}`}
                             >
                               <ChildIcon size={13} className={styles.mobileSubIcon} />
@@ -275,16 +364,16 @@ export const Navbar = () => {
 
             <div className={styles.drawerFooter}>
               <div className={styles.footerContact}>
-                <p>📍 Cambridge &amp; Boston, MA</p>
-                <p>📞 +1 (617) 555-0199</p>
+                <p>📍 {selectedLocation.fullAddress}</p>
+                <p>📞 {selectedLocation.phone}</p>
               </div>
               <Link
-                href="/tiffin"
+                href={selectedLocation.menuRoute}
                 onClick={() => setMobileMenuOpen(false)}
                 className="btn-primary"
                 style={{ width: '100%', padding: '10px 14px', fontSize: '0.86rem', marginTop: '6px' }}
               >
-                Order Tiffin Now →
+                Order from {selectedLocation.shortName} →
               </Link>
             </div>
           </div>

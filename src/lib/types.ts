@@ -10,6 +10,8 @@ export interface Product {
   images: string[];
   primaryImage: string;
   categories: string[];
+  categorySlugs?: string[];
+  locationSlugs?: string[];
   isMealPlan: boolean;
   isVeg: boolean;
   attributes?: any[];
@@ -50,6 +52,7 @@ export interface CartItem {
   image: string;
   quantity: number;
   isMealPlan: boolean;
+  locationSlug?: 'cambridge' | 'chelmsford';
   customization?: CartCustomization;
 }
 
@@ -92,4 +95,6 @@ export interface UserOrder {
   deliveryAddress: string;
   deliveryTiming: string;
   paymentMethod: string;
+  locationSlug?: 'cambridge' | 'chelmsford';
+  locationName?: string;
 }

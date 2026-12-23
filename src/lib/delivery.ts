@@ -1,4 +1,5 @@
 import { CartItem } from './types';
+import { LocationSlug, getLocationBySlug } from './locations';
 
 /**
  * TIFFIN WALES - SMART DISTANCE-BASED DELIVERY PRICE ENGINE
@@ -148,40 +149,77 @@ const ZIP_COORDINATES: Record<string, { city: string; name: string; lat: number;
   '02482': { city: 'Wellesley', name: 'Wellesley Center / College', lat: 42.2985, lon: -71.3015 },
   '01760': { city: 'Natick', name: 'Natick Center / Mall', lat: 42.2835, lon: -71.3485 },
 
-  // Beyond 15 Miles (for accurate out-of-range detection)
+  // Beyond 15 Miles from Cambridge (including Chelmsford / Lowell / Merrimack Valley for Chelmsford Kitchen!)
+  '01824': { city: 'Chelmsford', name: 'Chelmsford / Drum Hill', lat: 42.6001, lon: -71.3673 },
+  '01863': { city: 'North Chelmsford', name: 'North Chelmsford / Vinal Sq', lat: 42.6345, lon: -71.3809 },
+  '01850': { city: 'Lowell', name: 'Centralville / Lowell', lat: 42.6512, lon: -71.3095 },
+  '01851': { city: 'Lowell', name: 'Highlands / Chelmsford St, Lowell', lat: 42.6318, lon: -71.3372 },
+  '01852': { city: 'Lowell', name: 'Downtown Lowell / Belvidere', lat: 42.6358, lon: -71.2981 },
+  '01854': { city: 'Lowell', name: 'UMass Lowell / Pawtucketville', lat: 42.6525, lon: -71.3388 },
+  '01826': { city: 'Dracut', name: 'Dracut', lat: 42.6704, lon: -71.3020 },
+  '01821': { city: 'Billerica', name: 'Billerica Center', lat: 42.5584, lon: -71.2689 },
+  '01862': { city: 'North Billerica', name: 'North Billerica', lat: 42.5831, lon: -71.2812 },
+  '01876': { city: 'Tewksbury', name: 'Tewksbury', lat: 42.6106, lon: -71.2342 },
+  '01886': { city: 'Westford', name: 'Westford', lat: 42.5793, lon: -71.4378 },
+  '01879': { city: 'Tyngsborough', name: 'Tyngsborough', lat: 42.6770, lon: -71.4242 },
+  '01810': { city: 'Andover', name: 'Andover', lat: 42.6583, lon: -71.1368 },
+  '01845': { city: 'North Andover', name: 'North Andover', lat: 42.6987, lon: -71.1351 },
+  '01844': { city: 'Methuen', name: 'Methuen', lat: 42.7262, lon: -71.1909 },
+  '01887': { city: 'Wilmington', name: 'Wilmington', lat: 42.5465, lon: -71.1737 },
+  '01730': { city: 'Bedford', name: 'Bedford', lat: 42.4906, lon: -71.2760 },
+  '01742': { city: 'Concord', name: 'Concord', lat: 42.4604, lon: -71.3489 },
+  '01720': { city: 'Acton', name: 'Acton', lat: 42.4851, lon: -71.4328 },
+  '01460': { city: 'Littleton', name: 'Littleton', lat: 42.5393, lon: -71.4895 },
+  '03060': { city: 'Nashua', name: 'Nashua, NH (Downtown)', lat: 42.7654, lon: -71.4676 },
+  '03062': { city: 'Nashua', name: 'South Nashua, NH', lat: 42.7195, lon: -71.4712 },
   '01701': { city: 'Framingham', name: 'North Framingham / Saxonville', lat: 42.3168, lon: -71.4367 },
   '01702': { city: 'Framingham', name: 'Framingham Downtown', lat: 42.2785, lon: -71.4175 },
   '01901': { city: 'Lynn', name: 'Lynn Downtown', lat: 42.4668, lon: -70.9495 },
   '01902': { city: 'Lynn', name: 'Lynn / Diamond District', lat: 42.4618, lon: -70.9325 }
 };
 
-// City-level distance fallbacks if exact zip code is not found in table
-const CITY_FALLBACKS: Record<string, { dist: number; name: string }> = {
-  cambridge: { dist: 0.8, name: 'Cambridge Core' },
-  somerville: { dist: 2.2, name: 'Somerville' },
-  allston: { dist: 1.8, name: 'Allston' },
-  brighton: { dist: 3.1, name: 'Brighton' },
-  boston: { dist: 3.5, name: 'Boston Metro' },
-  brookline: { dist: 2.8, name: 'Brookline' },
-  watertown: { dist: 3.8, name: 'Watertown' },
-  belmont: { dist: 3.8, name: 'Belmont' },
-  medford: { dist: 4.6, name: 'Medford' },
-  arlington: { dist: 4.8, name: 'Arlington' },
-  malden: { dist: 6.0, name: 'Malden' },
-  everett: { dist: 5.5, name: 'Everett' },
-  chelsea: { dist: 6.2, name: 'Chelsea' },
-  newton: { dist: 6.5, name: 'Newton' },
-  waltham: { dist: 8.5, name: 'Waltham' },
-  winchester: { dist: 6.5, name: 'Winchester' },
-  melrose: { dist: 7.0, name: 'Melrose' },
-  lexington: { dist: 9.5, name: 'Lexington' },
-  quincy: { dist: 12.5, name: 'Quincy' },
-  woburn: { dist: 11.5, name: 'Woburn' },
-  burlington: { dist: 12.8, name: 'Burlington' },
-  needham: { dist: 11.0, name: 'Needham' },
-  wellesley: { dist: 12.5, name: 'Wellesley' },
-  natick: { dist: 14.5, name: 'Natick' },
-  framingham: { dist: 21.0, name: 'Framingham' }
+// City-level coordinate fallbacks if exact zip code is not found in table
+const CITY_COORDINATES: Record<string, { lat: number; lon: number; name: string }> = {
+  cambridge: { lat: 42.3736, lon: -71.1097, name: 'Cambridge' },
+  somerville: { lat: 42.3876, lon: -71.0995, name: 'Somerville' },
+  allston: { lat: 42.3550, lon: -71.1325, name: 'Allston' },
+  brighton: { lat: 42.3486, lon: -71.1554, name: 'Brighton' },
+  boston: { lat: 42.3601, lon: -71.0589, name: 'Boston Metro' },
+  brookline: { lat: 42.3318, lon: -71.1212, name: 'Brookline' },
+  watertown: { lat: 42.3709, lon: -71.1828, name: 'Watertown' },
+  belmont: { lat: 42.3959, lon: -71.1787, name: 'Belmont' },
+  medford: { lat: 42.4184, lon: -71.1062, name: 'Medford' },
+  arlington: { lat: 42.4154, lon: -71.1564, name: 'Arlington' },
+  malden: { lat: 42.4251, lon: -71.0662, name: 'Malden' },
+  everett: { lat: 42.4084, lon: -71.0537, name: 'Everett' },
+  chelsea: { lat: 42.3918, lon: -71.0328, name: 'Chelsea' },
+  newton: { lat: 42.3370, lon: -71.2092, name: 'Newton' },
+  waltham: { lat: 42.3765, lon: -71.2356, name: 'Waltham' },
+  winchester: { lat: 42.4523, lon: -71.1370, name: 'Winchester' },
+  melrose: { lat: 42.4584, lon: -71.0662, name: 'Melrose' },
+  lexington: { lat: 42.4473, lon: -71.2245, name: 'Lexington' },
+  quincy: { lat: 42.2529, lon: -71.0023, name: 'Quincy' },
+  woburn: { lat: 42.4793, lon: -71.1523, name: 'Woburn' },
+  burlington: { lat: 42.5047, lon: -71.1956, name: 'Burlington' },
+  needham: { lat: 42.2809, lon: -71.2375, name: 'Needham' },
+  wellesley: { lat: 42.2968, lon: -71.2924, name: 'Wellesley' },
+  natick: { lat: 42.2834, lon: -71.3495, name: 'Natick' },
+  framingham: { lat: 42.2793, lon: -71.4162, name: 'Framingham' },
+  chelmsford: { lat: 42.6001, lon: -71.3673, name: 'Chelmsford' },
+  lowell: { lat: 42.6334, lon: -71.3162, name: 'Lowell' },
+  dracut: { lat: 42.6704, lon: -71.3020, name: 'Dracut' },
+  billerica: { lat: 42.5584, lon: -71.2689, name: 'Billerica' },
+  tewksbury: { lat: 42.6106, lon: -71.2342, name: 'Tewksbury' },
+  westford: { lat: 42.5793, lon: -71.4378, name: 'Westford' },
+  tyngsborough: { lat: 42.6770, lon: -71.4242, name: 'Tyngsborough' },
+  andover: { lat: 42.6583, lon: -71.1368, name: 'Andover' },
+  methuen: { lat: 42.7262, lon: -71.1909, name: 'Methuen' },
+  wilmington: { lat: 42.5465, lon: -71.1737, name: 'Wilmington' },
+  bedford: { lat: 42.4906, lon: -71.2760, name: 'Bedford' },
+  concord: { lat: 42.4604, lon: -71.3489, name: 'Concord' },
+  acton: { lat: 42.4851, lon: -71.4328, name: 'Acton' },
+  littleton: { lat: 42.5393, lon: -71.4895, name: 'Littleton' },
+  nashua: { lat: 42.7654, lon: -71.4676, name: 'Nashua, NH' }
 };
 
 /**
@@ -204,9 +242,13 @@ function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number):
 
 /**
  * Resolves address/city/zip to driving distance and tiered delivery rate
- * Strictly enforces maximum 15-mile delivery radius from 1001 Mass Ave, Cambridge
+ * Strictly enforces maximum 15-mile delivery radius from the selected kitchen hub
  */
-export function getDistanceAndRate(location?: DeliveryLocation): DistanceResult {
+export function getDistanceAndRate(
+  location?: DeliveryLocation,
+  kitchenSlug: LocationSlug = 'cambridge'
+): DistanceResult {
+  const kitchen = getLocationBySlug(kitchenSlug);
   const rawZip = String(location?.zipCode || '').trim();
   const rawCity = String(location?.city || '').toLowerCase().trim();
   const rawAddr = String(location?.address || '').toLowerCase();
@@ -216,23 +258,37 @@ export function getDistanceAndRate(location?: DeliveryLocation): DistanceResult 
   const zip = zipMatch ? zipMatch[0] : rawZip;
 
   let distanceMiles = 0.8;
-  let matchedArea = 'Cambridge';
+  let matchedArea = kitchen.shortName;
 
   if (zip && ZIP_COORDINATES[zip]) {
     const data = ZIP_COORDINATES[zip];
-    distanceMiles = haversineMiles(KITCHEN_LOCATION.lat, KITCHEN_LOCATION.lon, data.lat, data.lon);
+    distanceMiles = haversineMiles(kitchen.lat, kitchen.lon, data.lat, data.lon);
     matchedArea = `${data.city} (${data.name})`;
   } else if (rawCity || rawAddr) {
-    let matched = null;
-    for (const [key, val] of Object.entries(CITY_FALLBACKS)) {
+    let matched: { lat: number; lon: number; name: string } | null = null;
+    for (const [key, val] of Object.entries(CITY_COORDINATES)) {
       if (rawCity.includes(key) || rawAddr.includes(key)) {
         matched = val;
         break;
       }
     }
     if (matched) {
-      distanceMiles = matched.dist;
+      distanceMiles = haversineMiles(kitchen.lat, kitchen.lon, matched.lat, matched.lon);
       matchedArea = matched.name;
+    } else if (kitchenSlug === 'chelmsford') {
+      if (zip.startsWith('018')) {
+        distanceMiles = 6.0;
+        matchedArea = 'Greater Chelmsford / Lowell (018xx)';
+      } else if (zip.startsWith('017') || zip.startsWith('014') || zip.startsWith('030')) {
+        distanceMiles = 12.5;
+        matchedArea = 'Merrimack Valley / Border Zone';
+      } else if (zip && zip.length === 5) {
+        distanceMiles = 22.0;
+        matchedArea = 'Outside Chelmsford 15-Mile Radius';
+      } else {
+        distanceMiles = 0.8;
+        matchedArea = 'Chelmsford Core';
+      }
     } else if (zip.startsWith('021') || zip.startsWith('022')) {
       distanceMiles = 3.5;
       matchedArea = 'Greater Boston (021xx)';
@@ -247,11 +303,12 @@ export function getDistanceAndRate(location?: DeliveryLocation): DistanceResult 
       matchedArea = 'Extended Regional Radius';
     } else {
       distanceMiles = 0.8;
-      matchedArea = 'Cambridge Core';
+      matchedArea = `${kitchen.city} Core`;
     }
   }
 
-  const isOutOfRange = distanceMiles > MAX_DELIVERY_DISTANCE_MILES;
+  const maxLimit = kitchen.maxDeliveryMiles || MAX_DELIVERY_DISTANCE_MILES;
+  const isOutOfRange = distanceMiles > maxLimit;
 
   // Determine Daily Rate and Zone based on WooReer table distance tiers
   let dailyRate = 5.00;
@@ -266,13 +323,13 @@ export function getDistanceAndRate(location?: DeliveryLocation): DistanceResult 
   } else if (distanceMiles <= 10.0) {
     dailyRate = 12.00;
     zoneName = 'Outer Metro (5–10 mi)';
-  } else if (distanceMiles <= 15.0) {
+  } else if (distanceMiles <= maxLimit) {
     dailyRate = 16.00;
-    zoneName = 'Suburban Ring (10–15 mi)';
+    zoneName = `Suburban Ring (10–${maxLimit} mi)`;
   } else {
     // Beyond 15 Miles -> Not deliverable
     dailyRate = 0.00;
-    zoneName = 'Beyond 15-Mile Delivery Limit';
+    zoneName = `Beyond ${maxLimit}-Mile Delivery Limit`;
   }
 
   return {
@@ -281,18 +338,21 @@ export function getDistanceAndRate(location?: DeliveryLocation): DistanceResult 
     zoneName,
     matchedArea,
     isOutOfRange,
-    maxDistance: MAX_DELIVERY_DISTANCE_MILES
+    maxDistance: maxLimit
   };
 }
 
 /**
- * Calculates total delivery fee based on cart items, delivery mode, and customer address/distance
+ * Calculates total delivery fee based on cart items, delivery mode, customer address, and active kitchen hub
  */
 export function calculateDeliveryFee(
   cart: CartItem[],
   deliveryMode: 'pickup' | 'delivery',
-  location?: DeliveryLocation
+  location?: DeliveryLocation,
+  kitchenSlug: LocationSlug = 'cambridge'
 ): DeliveryCalculationResult {
+  const kitchen = getLocationBySlug(kitchenSlug);
+
   if (deliveryMode === 'pickup') {
     return {
       deliveryFee: 0.00,
@@ -300,26 +360,29 @@ export function calculateDeliveryFee(
       breakdownText: 'Store Pick-up (Free)',
       dailyRate: 0.00,
       distanceMiles: 0.0,
-      zoneName: 'Store Pick-up (1001 Mass Ave, Cambridge)',
-      matchedArea: 'Kitchen Counter',
+      zoneName: `Store Pick-up (${kitchen.fullAddress})`,
+      matchedArea: `${kitchen.shortName} Counter`,
       isOutOfRange: false,
-      maxDistance: MAX_DELIVERY_DISTANCE_MILES
+      maxDistance: kitchen.maxDeliveryMiles || MAX_DELIVERY_DISTANCE_MILES
     };
   }
 
-  const { distanceMiles, dailyRate, zoneName, matchedArea, isOutOfRange } = getDistanceAndRate(location);
+  const { distanceMiles, dailyRate, zoneName, matchedArea, isOutOfRange, maxDistance } = getDistanceAndRate(
+    location,
+    kitchenSlug
+  );
 
   if (isOutOfRange) {
     return {
       deliveryFee: 0.00,
       totalDeliveryDays: 0,
-      breakdownText: `Outside 15-Mile Delivery Limit (${distanceMiles} mi from Cambridge kitchen)`,
+      breakdownText: `Outside ${maxDistance}-Mile Delivery Limit (${distanceMiles} mi from ${kitchen.city} kitchen)`,
       dailyRate: 0.00,
       distanceMiles,
       zoneName,
       matchedArea,
       isOutOfRange: true,
-      maxDistance: MAX_DELIVERY_DISTANCE_MILES
+      maxDistance
     };
   }
 

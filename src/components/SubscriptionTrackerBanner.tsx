@@ -7,15 +7,20 @@ import { MapPin, Phone, Calendar, ArrowRight } from 'lucide-react';
 import styles from './SubscriptionTrackerBanner.module.css';
 
 export const SubscriptionTrackerBanner = () => {
-  const { subscription } = useCart();
+  const { subscription, selectedLocation } = useCart();
 
   return (
     <div className={styles.topBanner}>
       <div className={`tw-container ${styles.container}`}>
         <div className={styles.location}>
           <MapPin size={13} className={styles.icon} />
-          <span className={styles.desktopAddress}>1001 Massachusetts Ave, Cambridge, MA 02138, United States</span>
-          <span className={styles.mobileAddress}>Cambridge &amp; Boston, MA • Authentic Indian Tiffin</span>
+          <span className={styles.desktopAddress}>
+            {selectedLocation.fullAddress}
+            {selectedLocation.closedNote ? ` • ${selectedLocation.closedNote}` : ''}
+          </span>
+          <span className={styles.mobileAddress}>
+            {selectedLocation.shortName} • Authentic Indian Tiffin
+          </span>
         </div>
 
         <div className={styles.rightSection}>

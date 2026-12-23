@@ -2,10 +2,28 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, UserSubscription, CartCustomization, UserOrder } from '@/lib/types';
+import {
+  LocationSlug,
+  KitchenLocation,
+  DEFAULT_LOCATION_SLUG,
+  getLocationBySlug,
+  isValidLocationSlug,
+} from '@/lib/locations';
+
+type AddToCartInput = Omit<CartItem, 'quantity' | 'id'> & {
+  quantity?: number;
+  customization?: CartCustomization;
+};
+
+interface PendingLocationSwitch {
+  fromLocation: KitchenLocation;
+  toLocation: KitchenLocation;
+  pendingItem?: AddToCartInput;
+}
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (item: Omit<CartItem, 'quantity' | 'id'> & { quantity?: number; customization?: CartCustomization }) => void;
+  addToCart: (item: AddToCartInput) => void;
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, qty: number) => void;
   clearCart: () => void;
@@ -13,6 +31,14 @@ interface CartContextType {
   cartTotal: number;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
+  // Multi-Location state
+  selectedLocationSlug: LocationSlug;
+  selectedLocation: KitchenLocation;
+  cartLocationSlug: LocationSlug | null;
+  setSelectedLocation: (slug: LocationSlug) => void;
+  pendingLocationSwitch: PendingLocationSwitch | null;
+  confirmLocationSwitch: () => void;
+  cancelLocationSwitch: () => void;
   // Subscription state
   subscription: UserSubscription | null;
   setSubscription: (sub: UserSubscription | null) => void;
@@ -173,11 +199,18 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [orders, setOrders] = useState<UserOrder[]>(DEFAULT_ORDERS);
+  const [selectedLocationSlug, setSelectedLocationSlugState] = useState<LocationSlug>(DEFAULT_LOCATION_SLUG);
+  const [pendingLocationSwitch, setPendingLocationSwitch] = useState<PendingLocationSwitch | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
   // Initialize from localStorage
   useEffect(() => {
     try {
+      const savedLocation = localStorage.getItem('tiffinwales_location');
+      if (isValidLocationSlug(savedLocation)) {
+        setSelectedLocationSlugState(savedLocation);
+      }
+
       const savedCart = localStorage.getItem('tiffinwales_cart');
       if (savedCart) {
         const parsed = JSON.parse(savedCart);
@@ -230,22 +263,75 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (e) {}
   }, [subscription, isLoaded]);
 
-  const addToCart = (item: Omit<CartItem, 'quantity' | 'id'> & { quantity?: number; customization?: CartCustomization }) => {
+  useEffect(() => {
+    if (!isLoaded) return;
+    try {
+      localStorage.setItem('tiffinwales_location', selectedLocationSlug);
+    } catch (e) {}
+  }, [selectedLocationSlug, isLoaded]);
+
+  const safeCart = Array.isArray(cart) ? cart : [];
+  const selectedLocation = getLocationBySlug(selectedLocationSlug);
+
+  // Infer current cart's kitchen location from cart items
+  const cartLocationSlug: LocationSlug | null =
+    safeCart.length > 0
+      ? (safeCart[0].locationSlug || (safeCart[0].slug?.startsWith('jb-') ? 'chelmsford' : 'cambridge'))
+      : null;
+
+  const setSelectedLocation = (slug: LocationSlug) => {
+    setSelectedLocationSlugState(slug);
+  };
+
+  const commitAddToCart = (item: AddToCartInput, loc: LocationSlug, replaceCart: boolean) => {
     const qty = item.quantity || 1;
-    // create unique ID based on item options
     const customKey = item.customization ? JSON.stringify(item.customization) : '';
-    const id = `${item.productId}_${customKey}`;
+    const id = `${loc}_${item.productId}_${customKey}`;
+    const itemWithLoc: CartItem = { ...item, id, quantity: qty, locationSlug: loc };
 
-    setCart(prev => {
-      const list = Array.isArray(prev) ? prev : [];
-      const existing = list.find(i => i.id === id);
+    setCart((prev) => {
+      const list = replaceCart || !Array.isArray(prev) ? [] : prev;
+      const existing = list.find((i) => i.id === id);
       if (existing) {
-        return list.map(i => i.id === id ? { ...i, quantity: i.quantity + qty } : i);
+        return list.map((i) => (i.id === id ? { ...i, quantity: i.quantity + qty } : i));
       }
-      return [...list, { ...item, id, quantity: qty }];
+      return [...list, itemWithLoc];
     });
-
+    setSelectedLocationSlugState(loc);
     setIsCartOpen(true);
+  };
+
+  const addToCart = (item: AddToCartInput) => {
+    const itemLoc: LocationSlug =
+      item.locationSlug || (item.slug?.startsWith('jb-') ? 'chelmsford' : selectedLocationSlug);
+
+    // 1-Kitchen-Per-Order Rule: warn before mixing items from two different kitchens
+    if (safeCart.length > 0 && cartLocationSlug && cartLocationSlug !== itemLoc) {
+      setPendingLocationSwitch({
+        fromLocation: getLocationBySlug(cartLocationSlug),
+        toLocation: getLocationBySlug(itemLoc),
+        pendingItem: { ...item, locationSlug: itemLoc },
+      });
+      return;
+    }
+
+    commitAddToCart(item, itemLoc, false);
+  };
+
+  const confirmLocationSwitch = () => {
+    if (!pendingLocationSwitch) return;
+    const { toLocation, pendingItem } = pendingLocationSwitch;
+    if (pendingItem) {
+      commitAddToCart(pendingItem, toLocation.slug, true);
+    } else {
+      setCart([]);
+      setSelectedLocationSlugState(toLocation.slug);
+    }
+    setPendingLocationSwitch(null);
+  };
+
+  const cancelLocationSwitch = () => {
+    setPendingLocationSwitch(null);
   };
 
   const removeFromCart = (id: string) => {
@@ -264,7 +350,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCart([]);
   };
 
-  const safeCart = Array.isArray(cart) ? cart : [];
   const cartCount = safeCart.reduce((total, item) => total + (item.quantity || 1), 0);
   const cartTotal = safeCart.reduce((total, item) => total + (item.price || 0) * (item.quantity || 1), 0);
 
@@ -355,6 +440,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         cartTotal,
         isCartOpen,
         setIsCartOpen,
+        selectedLocationSlug,
+        selectedLocation,
+        cartLocationSlug,
+        setSelectedLocation,
+        pendingLocationSwitch,
+        confirmLocationSwitch,
+        cancelLocationSwitch,
         subscription,
         setSubscription,
         consumeDay,

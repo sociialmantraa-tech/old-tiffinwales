@@ -11,6 +11,8 @@ export interface Product {
   images: string[];
   primaryImage: string;
   categories: string[];
+  categorySlugs?: string[];
+  locationSlugs?: string[];
   isMealPlan: boolean;
   isVeg: boolean;
   attributes: any[];
@@ -2916,6 +2918,778 @@ export const FALLBACK_PRODUCTS: Product[] = [
         ]
       }
     ]
+  },
+  {
+    "id": 5445,
+    "name": "Daily Tiffin",
+    "slug": "jb-daily-tiffin",
+    "price": 14.99,
+    "regularPrice": 14.99,
+    "formattedPrice": "$14.99",
+    "description": "Includes 1 Curry of your choice (Veg or Paneer), Dal, Rice, and 1 Butter Naan OR 2 Phulka Rotis. Prepared fresh daily at our Chelmsford Kitchen (90 Drum Hill Rd, Chelmsford, MA 01824).",
+    "shortDescription": "Fresh vegetarian tiffin with 1 Veg or Paneer curry, Dal, Rice &amp; 1 Butter Naan or 2 Phulka Rotis.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-daily-tiffin.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-daily-tiffin.webp",
+    "categories": [
+      "Daily & Weekly Tiffins",
+      "Location: Chelmsford"
+    ],
+    "categorySlugs": [
+      "chelmsford-daily-weekly-tiffins",
+      "location-chelmsford"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": true,
+    "isVeg": true,
+    "attributes": [
+      {
+        "id": 0,
+        "name": "Curry Choice",
+        "taxonomy": null,
+        "has_variations": false,
+        "terms": [
+          {
+            "id": 0,
+            "name": "Veg Jalfrezi",
+            "slug": "Veg Jalfrezi"
+          },
+          {
+            "id": 0,
+            "name": "Veg Kadhi",
+            "slug": "Veg Kadhi"
+          },
+          {
+            "id": 0,
+            "name": "Veg Kolhapuri",
+            "slug": "Veg Kolhapuri"
+          },
+          {
+            "id": 0,
+            "name": "Veg Korma",
+            "slug": "Veg Korma"
+          },
+          {
+            "id": 0,
+            "name": "Paneer Butter Masala",
+            "slug": "Paneer Butter Masala"
+          },
+          {
+            "id": 0,
+            "name": "Paneer Tikka Masala",
+            "slug": "Paneer Tikka Masala"
+          },
+          {
+            "id": 0,
+            "name": "Kadai Paneer",
+            "slug": "Kadai Paneer"
+          },
+          {
+            "id": 0,
+            "name": "Shahi Paneer",
+            "slug": "Shahi Paneer"
+          }
+        ]
+      },
+      {
+        "id": 0,
+        "name": "Bread Choice",
+        "taxonomy": null,
+        "has_variations": false,
+        "terms": [
+          {
+            "id": 0,
+            "name": "1 Butter Naan",
+            "slug": "1 Butter Naan"
+          },
+          {
+            "id": 0,
+            "name": "2 Phulka Rotis",
+            "slug": "2 Phulka Rotis"
+          }
+        ]
+      }
+    ],
+    "variations": []
+  },
+  {
+    "id": 5447,
+    "name": "Weekly Subscription (5 Tiffins)",
+    "slug": "jb-weekly-5-tiffins",
+    "price": 70,
+    "regularPrice": 74.95,
+    "formattedPrice": "$70.00",
+    "description": "5 Complete Tiffins for $70 (Save $4.95). Individual curry and bread selection for each of the 5 tiffins. Includes Dal &amp; Rice. Prepared fresh at our Chelmsford Kitchen (Closed Wednesdays).",
+    "shortDescription": "5 Complete Veg Tiffins for $70 (Save $4.95). Includes individual curry &amp; bread choice, Dal &amp; Rice.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-weekly-5-tiffins.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-weekly-5-tiffins.webp",
+    "categories": [
+      "Daily & Weekly Tiffins",
+      "Location: Chelmsford"
+    ],
+    "categorySlugs": [
+      "chelmsford-daily-weekly-tiffins",
+      "location-chelmsford"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": true,
+    "isVeg": true,
+    "attributes": [
+      {
+        "id": 0,
+        "name": "Curry Choice",
+        "taxonomy": null,
+        "has_variations": false,
+        "terms": [
+          {
+            "id": 0,
+            "name": "Veg Jalfrezi",
+            "slug": "Veg Jalfrezi"
+          },
+          {
+            "id": 0,
+            "name": "Veg Kadhi",
+            "slug": "Veg Kadhi"
+          },
+          {
+            "id": 0,
+            "name": "Veg Kolhapuri",
+            "slug": "Veg Kolhapuri"
+          },
+          {
+            "id": 0,
+            "name": "Veg Korma",
+            "slug": "Veg Korma"
+          },
+          {
+            "id": 0,
+            "name": "Paneer Butter Masala",
+            "slug": "Paneer Butter Masala"
+          },
+          {
+            "id": 0,
+            "name": "Paneer Tikka Masala",
+            "slug": "Paneer Tikka Masala"
+          },
+          {
+            "id": 0,
+            "name": "Kadai Paneer",
+            "slug": "Kadai Paneer"
+          },
+          {
+            "id": 0,
+            "name": "Shahi Paneer",
+            "slug": "Shahi Paneer"
+          }
+        ]
+      },
+      {
+        "id": 0,
+        "name": "Bread Choice",
+        "taxonomy": null,
+        "has_variations": false,
+        "terms": [
+          {
+            "id": 0,
+            "name": "1 Butter Naan",
+            "slug": "1 Butter Naan"
+          },
+          {
+            "id": 0,
+            "name": "2 Phulka Rotis",
+            "slug": "2 Phulka Rotis"
+          }
+        ]
+      }
+    ],
+    "variations": []
+  },
+  {
+    "id": 5449,
+    "name": "4 Butter Vada Pav",
+    "slug": "jb-4-butter-vada-pav",
+    "price": 14.99,
+    "regularPrice": 14.99,
+    "formattedPrice": "$14.99",
+    "description": "Pack of 4 signature Butter Vada Pav toasted in butter with spicy garlic chutney and green chutney.",
+    "shortDescription": "Pack of 4 signature Butter Vada Pav with spicy garlic chutney &amp; green chutney.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-4-butter-vada-pav.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-4-butter-vada-pav.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Special Snacks"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-special-snacks"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5451,
+    "name": "4 Dabeli",
+    "slug": "jb-4-dabeli",
+    "price": 14.99,
+    "regularPrice": 14.99,
+    "formattedPrice": "$14.99",
+    "description": "Pack of 4 authentic Kutchi Dabeli stuffed with spiced potato masala, peanuts, pomegranate &amp; sev.",
+    "shortDescription": "Pack of 4 authentic Kutchi Dabeli with potato masala, peanuts, pomegranate &amp; sev.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-4-dabeli.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-4-dabeli.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Special Snacks"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-special-snacks"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5453,
+    "name": "Bhaji Pav",
+    "slug": "jb-bhaji-pav",
+    "price": 14.99,
+    "regularPrice": 14.99,
+    "formattedPrice": "$14.99",
+    "description": "Mumbai&#8217;s pav bhaji — slow-cooked mashed vegetable curry with butter-toasted pav, raw onion and lemon.",
+    "shortDescription": "Mumbai-style mashed vegetable curry with butter-toasted pav, raw onion &amp; lemon.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-bhaji-pav.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-bhaji-pav.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Pav Bhaji & Chole Bhature"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-pav-bhaji-chole-bhature"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5455,
+    "name": "Chole Bhature",
+    "slug": "jb-chole-bhature",
+    "price": 14.99,
+    "regularPrice": 14.99,
+    "formattedPrice": "$14.99",
+    "description": "Punjabi favourite — spiced chickpea curry with two pillowy deep-fried bhature, onion and pickle.",
+    "shortDescription": "Spiced chickpea curry served with two pillowy deep-fried bhature, onion &amp; pickle.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-chole-bhature.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-chole-bhature.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Pav Bhaji & Chole Bhature"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-pav-bhaji-chole-bhature"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5457,
+    "name": "Bombay Veg Sandwich",
+    "slug": "jb-bombay-veg-sandwich",
+    "price": 6.99,
+    "regularPrice": 6.99,
+    "formattedPrice": "$6.99",
+    "description": "Classic Mumbai street-style layered vegetable sandwich with cilantro-mint chutney &amp; chaat masala.",
+    "shortDescription": "Classic Mumbai street-style layered vegetable sandwich with green chutney &amp; chaat masala.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-bombay-veg-sandwich.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-bombay-veg-sandwich.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Sandwiches"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-sandwiches"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5459,
+    "name": "Masala Toast Sandwich",
+    "slug": "jb-masala-toast-sandwich",
+    "price": 8.49,
+    "regularPrice": 8.49,
+    "formattedPrice": "$8.49",
+    "description": "Crispy butter-toasted sandwich filled with spiced mashed potato masala, onions &amp; green chutney.",
+    "shortDescription": "Crispy butter-toasted sandwich filled with spiced mashed potato masala, onions &amp; chutney.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-masala-toast-sandwich.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-masala-toast-sandwich.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Sandwiches"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-sandwiches"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5461,
+    "name": "Veg Cheese Grill Sandwich",
+    "slug": "jb-veg-cheese-grill-sandwich",
+    "price": 8.99,
+    "regularPrice": 8.99,
+    "formattedPrice": "$8.99",
+    "description": "Triple-layer grilled vegetable sandwich loaded with melted cheese &amp; signature sandwich masala.",
+    "shortDescription": "Triple-layer grilled vegetable sandwich loaded with melted cheese &amp; sandwich masala.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-veg-cheese-grill-sandwich.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-veg-cheese-grill-sandwich.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Sandwiches"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-sandwiches"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5463,
+    "name": "Aloo Matar Cheese Grill Sandwich",
+    "slug": "jb-aloo-matar-cheese-grill",
+    "price": 9.49,
+    "regularPrice": 9.49,
+    "formattedPrice": "$9.49",
+    "description": "Hearty grilled sandwich stuffed with spiced potato &amp; green peas stuffing and melted cheese.",
+    "shortDescription": "Hearty grilled sandwich stuffed with spiced potato, green peas &amp; melted cheese.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-aloo-matar-cheese-grill.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-aloo-matar-cheese-grill.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Sandwiches"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-sandwiches"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5465,
+    "name": "Paneer Tikka Grill Sandwich",
+    "slug": "jb-paneer-tikka-grill-sandwich",
+    "price": 10.99,
+    "regularPrice": 10.99,
+    "formattedPrice": "$10.99",
+    "description": "Smoky marinated paneer tikka cubes grilled with bell peppers, onions, spicy chutney &amp; cheese.",
+    "shortDescription": "Smoky marinated paneer tikka cubes grilled with bell peppers, onions, chutney &amp; cheese.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-paneer-tikka-grill-sandwich.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-paneer-tikka-grill-sandwich.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Sandwiches"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-sandwiches"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5467,
+    "name": "Chocolate Cheese Grill Sandwich",
+    "slug": "jb-chocolate-cheese-grill",
+    "price": 8.99,
+    "regularPrice": 8.99,
+    "formattedPrice": "$8.99",
+    "description": "Fan-favorite sweet-and-savory grilled sandwich with rich chocolate &amp; melted cheese.",
+    "shortDescription": "Sweet-and-savory grilled sandwich with rich chocolate &amp; melted cheese.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-chocolate-cheese-grill.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-chocolate-cheese-grill.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Sandwiches"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-sandwiches"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5469,
+    "name": "Masala Chaas",
+    "slug": "jb-masala-chaas",
+    "price": 3.49,
+    "regularPrice": 3.49,
+    "formattedPrice": "$3.49",
+    "description": "Chilled spiced Indian buttermilk tempered with roasted cumin, fresh cilantro &amp; mint.",
+    "shortDescription": "Chilled spiced Indian buttermilk tempered with roasted cumin, cilantro &amp; mint.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-masala-chaas.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-masala-chaas.webp",
+    "categories": [
+      "Drinks",
+      "Location: Chelmsford"
+    ],
+    "categorySlugs": [
+      "chelmsford-drinks",
+      "location-chelmsford"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5471,
+    "name": "Sweet Lassi",
+    "slug": "jb-sweet-lassi",
+    "price": 4.49,
+    "regularPrice": 4.49,
+    "formattedPrice": "$4.49",
+    "description": "Traditional thick, creamy chilled sweet yogurt drink lightly scented with cardamom.",
+    "shortDescription": "Traditional thick, creamy chilled sweet yogurt drink scented with cardamom.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-sweet-lassi.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-sweet-lassi.webp",
+    "categories": [
+      "Drinks",
+      "Location: Chelmsford"
+    ],
+    "categorySlugs": [
+      "chelmsford-drinks",
+      "location-chelmsford"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5473,
+    "name": "Mango Lassi (Chelmsford)",
+    "slug": "jb-mango-lassi",
+    "price": 4.99,
+    "regularPrice": 4.99,
+    "formattedPrice": "$4.99",
+    "description": "Rich Alphonso mango pulp blended smoothly with fresh yogurt.",
+    "shortDescription": "Rich Alphonso mango pulp blended smoothly with fresh yogurt.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi.webp",
+    "categories": [
+      "Drinks",
+      "Location: Chelmsford"
+    ],
+    "categorySlugs": [
+      "chelmsford-drinks",
+      "location-chelmsford"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5475,
+    "name": "Soft Drinks",
+    "slug": "jb-soft-drinks",
+    "price": 2.49,
+    "regularPrice": 2.49,
+    "formattedPrice": "$2.49",
+    "description": "Chilled canned soft drinks (Coke, Diet Coke, Sprite, Thums Up, or Limca).",
+    "shortDescription": "Chilled canned soft drinks (Coke, Diet Coke, Sprite, Thums Up, or Limca).",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-soft-drinks.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-soft-drinks.webp",
+    "categories": [
+      "Drinks",
+      "Location: Chelmsford"
+    ],
+    "categorySlugs": [
+      "chelmsford-drinks",
+      "location-chelmsford"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5477,
+    "name": "Bottled Water",
+    "slug": "jb-bottled-water",
+    "price": 1.99,
+    "regularPrice": 1.99,
+    "formattedPrice": "$1.99",
+    "description": "Chilled 16.9 fl oz spring bottled water.",
+    "shortDescription": "Chilled 16.9 fl oz spring bottled water.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-bottled-water.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-bottled-water.webp",
+    "categories": [
+      "Drinks",
+      "Location: Chelmsford"
+    ],
+    "categorySlugs": [
+      "chelmsford-drinks",
+      "location-chelmsford"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5479,
+    "name": "Extra Butter Naan",
+    "slug": "jb-extra-butter-naan",
+    "price": 1.99,
+    "regularPrice": 1.99,
+    "formattedPrice": "$1.99",
+    "description": "Freshly baked soft tandoori naan brushed with warm butter.",
+    "shortDescription": "Freshly baked soft tandoori naan brushed with warm butter.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-extra-butter-naan.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-extra-butter-naan.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Other Add-ons"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-other-addons"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5481,
+    "name": "Vada Pav",
+    "slug": "jb-vada-pav",
+    "price": 3.99,
+    "regularPrice": 3.99,
+    "formattedPrice": "$3.99",
+    "description": "Single signature Butter Vada Pav toasted in butter with spicy garlic chutney.",
+    "shortDescription": "Single signature Butter Vada Pav toasted in butter with spicy garlic chutney.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-vada-pav.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-vada-pav.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Other Add-ons"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-other-addons"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5483,
+    "name": "Cheese Vada Pav",
+    "slug": "jb-cheese-vada-pav",
+    "price": 5.99,
+    "regularPrice": 5.99,
+    "formattedPrice": "$5.99",
+    "description": "Signature toasted Butter Vada Pav generously loaded with melted cheese, spicy garlic chutney, and fresh green chutney.",
+    "shortDescription": "Toasted Butter Vada Pav loaded with melted cheese, spicy garlic &amp; green chutney.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-cheese-vada-pav.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-cheese-vada-pav.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Other Add-ons"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-other-addons"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5485,
+    "name": "Dabeli",
+    "slug": "jb-dabeli",
+    "price": 3.99,
+    "regularPrice": 3.99,
+    "formattedPrice": "$3.99",
+    "description": "Single authentic Kutchi Dabeli loaded with spiced potato masala, peanuts, pomegranate &amp; sev.",
+    "shortDescription": "Single authentic Kutchi Dabeli with spiced potato masala, peanuts, pomegranate &amp; sev.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-dabeli.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-dabeli.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Other Add-ons"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-other-addons"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
+  },
+  {
+    "id": 5487,
+    "name": "Gulab Jamun",
+    "slug": "jb-gulab-jamun",
+    "price": 2.49,
+    "regularPrice": 2.49,
+    "formattedPrice": "$2.49",
+    "description": "Warm, melt-in-the-mouth golden milk dumplings soaked in cardamom rose syrup.",
+    "shortDescription": "Warm, melt-in-the-mouth golden milk dumplings soaked in cardamom rose syrup.",
+    "images": [
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-gulab-jamun.webp"
+    ],
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-gulab-jamun.webp",
+    "categories": [
+      "Location: Chelmsford",
+      "Other Add-ons"
+    ],
+    "categorySlugs": [
+      "location-chelmsford",
+      "chelmsford-other-addons"
+    ],
+    "locationSlugs": [
+      "chelmsford"
+    ],
+    "isMealPlan": false,
+    "isVeg": true,
+    "attributes": [],
+    "variations": []
   }
 ];
 

@@ -4,13 +4,26 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
+import { getLocationBySlug } from '@/lib/locations';
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, ShieldCheck } from 'lucide-react';
 import styles from './CartDrawer.module.css';
 
 export const CartDrawer = () => {
-  const { cart, isCartOpen, setIsCartOpen, removeFromCart, updateQuantity, cartTotal, cartCount } = useCart();
+  const {
+    cart,
+    isCartOpen,
+    setIsCartOpen,
+    removeFromCart,
+    updateQuantity,
+    cartTotal,
+    cartCount,
+    selectedLocation,
+    cartLocationSlug,
+  } = useCart();
 
   if (!isCartOpen) return null;
+
+  const activeKitchen = cartLocationSlug ? getLocationBySlug(cartLocationSlug) : selectedLocation;
 
   return (
     <div className={styles.overlay} onClick={() => setIsCartOpen(false)}>
@@ -33,7 +46,9 @@ export const CartDrawer = () => {
         {/* Free Delivery Banner */}
         <div className={styles.deliveryNotice}>
           <ShieldCheck size={16} />
-          <span>Free store pickup or doorstep delivery in Cambridge & Boston</span>
+          <span>
+            <strong>{activeKitchen.shortName}:</strong> Free pickup ({activeKitchen.address}) or 15-mi delivery
+          </span>
         </div>
 
         {/* Cart Items List */}
@@ -44,11 +59,11 @@ export const CartDrawer = () => {
               <h3>Your cart is empty</h3>
               <p>Explore our fresh homemade Indian tiffin plans and delicious a la carte dishes.</p>
               <Link
-                href="/tiffin"
+                href={activeKitchen.menuRoute}
                 className="btn-primary btn-sm"
                 onClick={() => setIsCartOpen(false)}
               >
-                Explore Meal Plans
+                Explore {activeKitchen.shortName} Menu
               </Link>
             </div>
           ) : (

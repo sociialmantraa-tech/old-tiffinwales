@@ -19,11 +19,15 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { calculateDeliveryFee } from '@/lib/delivery';
+import { getLocationBySlug } from '@/lib/locations';
 import styles from './checkout.module.css';
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, clearCart, activateDemoPlan, cartTotal, addOrder } = useCart();
+  const { cart, clearCart, activateDemoPlan, cartTotal, addOrder, selectedLocationSlug, cartLocationSlug } = useCart();
+
+  const activeKitchenSlug = cartLocationSlug || selectedLocationSlug;
+  const activeKitchen = getLocationBySlug(activeKitchenSlug);
 
   // Determine initial delivery mode from cart item customization if available
   const initialMode = cart.some(i => i.customization?.deliveryType === 'pickup') ? 'pickup' : 'delivery';
@@ -33,11 +37,11 @@ export default function CheckoutPage() {
     lastName: 'Member',
     email: 'member@tiffinwales.com',
     phone: '+1 (617) 555-0199',
-    address: '1001 Massachusetts Ave',
+    address: activeKitchen.defaultStreet,
     apartment: 'Apt 4B',
-    city: 'Cambridge',
+    city: activeKitchen.defaultCity,
     state: 'MA',
-    zipCode: '02138',
+    zipCode: activeKitchen.defaultZip,
     deliveryMode: initialMode as 'delivery' | 'pickup',
     paymentMethod: 'card',
     cardName: '',
@@ -46,6 +50,31 @@ export default function CheckoutPage() {
     cardCvc: '',
     notes: 'Please buzz Apt 4B or leave at front lobby.'
   });
+
+  // Sync default street/city/zip when switching kitchens before user types custom address
+  useEffect(() => {
+    setFormData((prev) => {
+      const isDefaultCambridge = prev.zipCode === '02138' && prev.address === '1001 Massachusetts Ave';
+      const isDefaultChelmsford = prev.zipCode === '01824' && prev.address === '90 Drum Hill Rd';
+      if (activeKitchenSlug === 'chelmsford' && isDefaultCambridge) {
+        return {
+          ...prev,
+          address: activeKitchen.defaultStreet,
+          city: activeKitchen.defaultCity,
+          zipCode: activeKitchen.defaultZip,
+        };
+      }
+      if (activeKitchenSlug === 'cambridge' && isDefaultChelmsford) {
+        return {
+          ...prev,
+          address: activeKitchen.defaultStreet,
+          city: activeKitchen.defaultCity,
+          zipCode: activeKitchen.defaultZip,
+        };
+      }
+      return prev;
+    });
+  }, [activeKitchenSlug, activeKitchen.defaultStreet, activeKitchen.defaultCity, activeKitchen.defaultZip]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
@@ -75,13 +104,18 @@ export default function CheckoutPage() {
     }
   }, [formData.deliveryMode, formData.paymentMethod]);
 
-  const deliveryInfo = calculateDeliveryFee(cart, formData.deliveryMode, {
-    address: formData.address,
-    apartment: formData.apartment,
-    city: formData.city,
-    state: formData.state,
-    zipCode: formData.zipCode
-  });
+  const deliveryInfo = calculateDeliveryFee(
+    cart,
+    formData.deliveryMode,
+    {
+      address: formData.address,
+      apartment: formData.apartment,
+      city: formData.city,
+      state: formData.state,
+      zipCode: formData.zipCode
+    },
+    activeKitchenSlug
+  );
   const deliveryFee = deliveryInfo.deliveryFee;
   const estimatedTax = cartTotal * 0.0625;
   const grandTotal = cartTotal + deliveryFee + estimatedTax;
@@ -128,8 +162,13 @@ export default function CheckoutPage() {
         tax: estimatedTax,
         total: grandTotal,
         deliveryAddress: `${formData.address}${formData.apartment ? ` ${formData.apartment}` : ''}, ${formData.city}, ${formData.state} ${formData.zipCode}`,
-        deliveryTiming: formData.deliveryMode === 'pickup' ? 'Free In-Store Pickup (1001 Mass Ave)' : 'Scheduled Daily Delivery',
-        paymentMethod: `Paid via Card ending in •••• ${last4} (SSL Encrypted)`
+        deliveryTiming:
+          formData.deliveryMode === 'pickup'
+            ? `Free In-Store Pickup (${activeKitchen.fullAddress})`
+            : `Scheduled Daily Delivery (From ${activeKitchen.name})`,
+        paymentMethod: `Paid via Card ending in •••• ${last4} (SSL Encrypted)`,
+        locationSlug: activeKitchen.slug,
+        locationName: activeKitchen.name
       };
       addOrder(newOrder);
 
@@ -299,7 +338,7 @@ export default function CheckoutPage() {
                   </div>
                   <div>
                     <h3 className={styles.modeTitle}>Store Pick-up (FREE)</h3>
-                    <p className={styles.modeSubtext}>Pick up counter at 1001 Massachusetts Ave, Cambridge</p>
+                    <p className={styles.modeSubtext}>Pick up counter at {activeKitchen.fullAddress}</p>
                   </div>
                 </div>
               </div>
@@ -363,7 +402,7 @@ export default function CheckoutPage() {
                         <div>
                           <h4>Outside 15-Mile Delivery Limit ({deliveryInfo.distanceMiles} mi away)</h4>
                           <p>
-                            We provide doorstep daily delivery strictly within <strong>15 miles</strong> of our Cambridge kitchen (1001 Mass Ave).
+                            We provide doorstep daily delivery strictly within <strong>15 miles</strong> of our {activeKitchen.city} kitchen ({activeKitchen.address}).
                             Your location is <strong>{deliveryInfo.distanceMiles} miles</strong> away.
                           </p>
                         </div>
@@ -385,7 +424,7 @@ export default function CheckoutPage() {
                           <span>{deliveryInfo.matchedArea}</span>
                         </div>
                         <span className={styles.distanceBadgeMiles}>
-                          📍 {deliveryInfo.distanceMiles} mi from kitchen (Within 15 mi range)
+                          📍 {deliveryInfo.distanceMiles} mi from {activeKitchen.city} kitchen (Within 15 mi range)
                         </span>
                       </div>
                       <div className={styles.distanceBadgeRate}>
@@ -545,6 +584,11 @@ export default function CheckoutPage() {
               </div>
 
               <div className={styles.calculationRows}>
+                <div className={styles.calcRow} style={{ paddingBottom: '10px', marginBottom: '6px', borderBottom: '1px dashed #fed7aa' }}>
+                  <span>Preparing Kitchen</span>
+                  <strong style={{ color: '#c2410c' }}>📍 {activeKitchen.name}</strong>
+                </div>
+
                 <div className={styles.calcRow}>
                   <span>Subtotal</span>
                   <strong style={{ color: '#111827' }}>${cartTotal.toFixed(2)}</strong>
