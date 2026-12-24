@@ -1,5 +1,4 @@
 import { HeroSection } from '@/components/HeroSection';
-import { LocationsSelectorSection } from '@/components/LocationsSelectorSection';
 import { HowItWorks } from '@/components/HowItWorks';
 import { ExtraDelightsSection } from '@/components/ExtraDelightsSection';
 import { HomeKitchenGallery } from '@/components/HomeKitchenGallery';
@@ -13,9 +12,6 @@ export default function HomePage() {
     <>
       {/* 1. Hero Banner with delivery checker & customer trust badges */}
       <HeroSection />
-
-      {/* 1b. Multi-Kitchen Selector (Cambridge & Chelmsford) */}
-      <LocationsSelectorSection compact={true} />
 
       {/* 2. How TiffinWales Works (4-Step Process) */}
       <HowItWorks />

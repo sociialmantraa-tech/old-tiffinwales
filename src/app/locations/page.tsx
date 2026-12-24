@@ -4,7 +4,7 @@ import { LocationsSelectorSection } from '@/components/LocationsSelectorSection'
 export const metadata = {
   title: 'Kitchen Locations | Tiffin Wales Cambridge & Chelmsford, MA',
   description:
-    'Choose your nearest Tiffin Wales kitchen in Cambridge or Chelmsford, MA. Each kitchen has its own fresh menu, pickup counter, and 15-mile delivery radius.',
+    'Choose your nearest Tiffin Wales kitchen in Cambridge or Chelmsford, MA. Each kitchen has its own fresh menu, pickup counter, and doorstep delivery.',
 };
 
 export default function LocationsPage() {

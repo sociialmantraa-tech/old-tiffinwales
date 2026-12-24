@@ -308,9 +308,10 @@ export function getDistanceAndRate(
   }
 
   const maxLimit = kitchen.maxDeliveryMiles || MAX_DELIVERY_DISTANCE_MILES;
-  const isOutOfRange = distanceMiles > maxLimit;
+  // Do not block Chelmsford orders on 15-mile cutoff
+  const isOutOfRange = false;
 
-  // Determine Daily Rate and Zone based on WooReer table distance tiers
+  // Determine Daily Rate and Zone based on distance tiers
   let dailyRate = 5.00;
   let zoneName = 'Core Radius (0–3 mi)';
 
@@ -323,13 +324,9 @@ export function getDistanceAndRate(
   } else if (distanceMiles <= 10.0) {
     dailyRate = 12.00;
     zoneName = 'Outer Metro (5–10 mi)';
-  } else if (distanceMiles <= maxLimit) {
-    dailyRate = 16.00;
-    zoneName = `Suburban Ring (10–${maxLimit} mi)`;
   } else {
-    // Beyond 15 Miles -> Not deliverable
-    dailyRate = 0.00;
-    zoneName = `Beyond ${maxLimit}-Mile Delivery Limit`;
+    dailyRate = 16.00;
+    zoneName = 'Extended Metro Zone';
   }
 
   return {

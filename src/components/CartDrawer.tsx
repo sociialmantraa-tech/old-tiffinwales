@@ -47,7 +47,7 @@ export const CartDrawer = () => {
         <div className={styles.deliveryNotice}>
           <ShieldCheck size={16} />
           <span>
-            <strong>{activeKitchen.shortName}:</strong> Free pickup ({activeKitchen.address}) or 15-mi delivery
+            Free store pickup or doorstep delivery ({activeKitchen.shortName})
           </span>
         </div>
 

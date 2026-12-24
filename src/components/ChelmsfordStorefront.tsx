@@ -112,7 +112,6 @@ export const ChelmsfordStorefront: React.FC<ChelmsfordStorefrontProps> = ({ prod
             <div className={styles.heroInfo}>
               <div className={styles.pillRow}>
                 <span className={styles.vegPill}>🟢 100% Pure Vegetarian Kitchen</span>
-                <span className={styles.radiusPill}>🚚 15-Mile Delivery Radius</span>
               </div>
               <h1 className={styles.heroTitle}>Tiffin Wales — Chelmsford, MA</h1>
               <p className={styles.heroSubtitle}>{chelmsford.tagline}</p>
@@ -145,7 +144,7 @@ export const ChelmsfordStorefront: React.FC<ChelmsfordStorefrontProps> = ({ prod
               </Link>
               <div className={styles.serviceNotes}>
                 <span><Store size={14} /> Free Store Pick-up at 90 Drum Hill Rd</span>
-                <span><Truck size={14} /> Doorstep Delivery (Within 15 mi of Chelmsford)</span>
+                <span><Truck size={14} /> Fresh Doorstep Delivery Available</span>
               </div>
             </div>
           </div>

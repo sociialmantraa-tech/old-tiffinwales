@@ -5,8 +5,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Product } from '@/lib/types';
 import { useCart } from '@/context/CartContext';
-import { KITCHEN_LOCATIONS, productBelongsToLocation } from '@/lib/locations';
-import { Search, ArrowRight, MapPin } from 'lucide-react';
+import { productBelongsToLocation } from '@/lib/locations';
+import { Search, ArrowRight } from 'lucide-react';
 import styles from './TiffinShopCatalog.module.css';
 
 interface TiffinShopCatalogProps {
@@ -38,7 +38,7 @@ const EXACT_WC_ORDER = [
 ];
 
 export const TiffinShopCatalog: React.FC<TiffinShopCatalogProps> = ({ initialProducts }) => {
-  const { selectedLocationSlug, selectedLocation, setSelectedLocation } = useCart();
+  const { selectedLocationSlug } = useCart();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('default');
@@ -177,57 +177,6 @@ export const TiffinShopCatalog: React.FC<TiffinShopCatalogProps> = ({ initialPro
 
       {/* 2. Main Shop Catalog Content */}
       <main className={styles.mainContainer}>
-        {/* Kitchen Location Switcher Strip */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            padding: '12px 16px',
-            marginBottom: '18px',
-            borderRadius: '14px',
-            background: '#fff7ed',
-            border: '1.5px solid #fed7aa',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', color: '#9a3412', fontWeight: 700 }}>
-            <MapPin size={16} style={{ color: '#ff6413' }} />
-            <span>
-              Viewing Kitchen: <strong style={{ color: '#111827' }}>{selectedLocation.name}</strong> ({selectedLocation.address})
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            {KITCHEN_LOCATIONS.map((loc) => {
-              const active = loc.slug === selectedLocationSlug;
-              return (
-                <button
-                  key={loc.slug}
-                  type="button"
-                  onClick={() => {
-                    setSelectedLocation(loc.slug);
-                    setSelectedCategory('all');
-                    setDisplayCount(24);
-                  }}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: '999px',
-                    border: active ? '1.5px solid #ff6413' : '1.5px solid #fdba74',
-                    background: active ? '#ff6413' : '#ffffff',
-                    color: active ? '#ffffff' : '#9a3412',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  📍 {loc.shortName}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Category Filters Bar */}
         <div className={styles.categoryBar}>
           <div className={styles.categoryPills}>

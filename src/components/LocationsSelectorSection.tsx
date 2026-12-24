@@ -30,7 +30,7 @@ export const LocationsSelectorSection: React.FC<LocationsSelectorSectionProps> =
           </div>
           <h2 className="section-title">Select Your Nearest Tiffin Kitchen</h2>
           <p className="section-subtitle">
-            Each kitchen cooks fresh daily with its own specialized menu, store pick-up counter, and dedicated 15-mile doorstep delivery radius.
+            Each kitchen cooks fresh daily with its own specialized menu, store pick-up counter, and doorstep delivery.
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export const LocationsSelectorSection: React.FC<LocationsSelectorSectionProps> =
                 <div className={styles.metaList}>
                   <div className={styles.metaRow}>
                     <MapPin size={15} className={styles.metaIcon} />
-                    <span>{loc.fullAddress} • 15-Mile Delivery Radius</span>
+                    <span>{loc.fullAddress}</span>
                   </div>
                   <div className={styles.metaRow}>
                     <Clock size={15} className={styles.metaIcon} />

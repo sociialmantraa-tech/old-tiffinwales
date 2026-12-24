@@ -36,11 +36,9 @@ export const Navbar = () => {
   const { cartCount, setIsCartOpen, subscription, selectedLocation, selectedLocationSlug, setSelectedLocation } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [locDropdownOpen, setLocDropdownOpen] = useState(false);
 
   const handleSelectLocation = (slug: LocationSlug) => {
     setSelectedLocation(slug);
-    setLocDropdownOpen(false);
     setMobileMenuOpen(false);
     if (slug === 'chelmsford') {
       router.push('/chelmsford');
@@ -180,43 +178,6 @@ export const Navbar = () => {
 
         {/* Right Header Actions */}
         <div className={styles.headerActions}>
-          {/* Interactive Kitchen Location Switcher */}
-          <div className={styles.locationSwitcherWrap}>
-            <button
-              type="button"
-              onClick={() => setLocDropdownOpen((prev) => !prev)}
-              className={styles.locationSwitcherBtn}
-              aria-label="Switch Kitchen Location"
-              title="Switch Kitchen Location"
-            >
-              <MapPin size={14} className={styles.locPinIcon} />
-              <span>{selectedLocation.shortName}</span>
-              <ChevronDown size={13} />
-            </button>
-            {locDropdownOpen && (
-              <div className={styles.locationDropdown}>
-                <div className={styles.locationDropdownTitle}>Select Kitchen Location</div>
-                {KITCHEN_LOCATIONS.map((loc) => {
-                  const isActive = loc.slug === selectedLocationSlug;
-                  return (
-                    <button
-                      key={loc.slug}
-                      type="button"
-                      onClick={() => handleSelectLocation(loc.slug)}
-                      className={`${styles.locationOption} ${isActive ? styles.locationOptionActive : ''}`}
-                    >
-                      <div className={styles.locationOptionText}>
-                        <strong>{loc.name}</strong>
-                        <span>{loc.address}, {loc.city}</span>
-                      </div>
-                      {isActive && <Check size={15} className={styles.locCheckIcon} />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
           <Link href="/menu" className={styles.iconBtn} aria-label="Search Menu" title="Search Dishes">
             <Search size={19} />
           </Link>
