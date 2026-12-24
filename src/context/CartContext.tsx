@@ -36,6 +36,10 @@ interface CartContextType {
   selectedLocation: KitchenLocation;
   cartLocationSlug: LocationSlug | null;
   setSelectedLocation: (slug: LocationSlug) => void;
+  isLocationModalOpen: boolean;
+  hasConfirmedLocation: boolean;
+  openLocationModal: () => void;
+  closeLocationModal: () => void;
   pendingLocationSwitch: PendingLocationSwitch | null;
   confirmLocationSwitch: () => void;
   cancelLocationSwitch: () => void;
@@ -200,6 +204,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [orders, setOrders] = useState<UserOrder[]>(DEFAULT_ORDERS);
   const [selectedLocationSlug, setSelectedLocationSlugState] = useState<LocationSlug>(DEFAULT_LOCATION_SLUG);
+  const [hasConfirmedLocation, setHasConfirmedLocation] = useState(true);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [pendingLocationSwitch, setPendingLocationSwitch] = useState<PendingLocationSwitch | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -207,8 +213,25 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     try {
       const savedLocation = localStorage.getItem('tiffinwales_location');
-      if (isValidLocationSlug(savedLocation)) {
+      const confirmed = localStorage.getItem('tiffinwales_location_confirmed') === '1';
+      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+
+      if (currentPath.startsWith('/chelmsford') || currentPath.startsWith('/product/jb-')) {
+        setSelectedLocationSlugState('chelmsford');
+        setHasConfirmedLocation(true);
+        setIsLocationModalOpen(false);
+        localStorage.setItem('tiffinwales_location', 'chelmsford');
+        localStorage.setItem('tiffinwales_location_confirmed', '1');
+      } else if (confirmed && isValidLocationSlug(savedLocation)) {
         setSelectedLocationSlugState(savedLocation);
+        setHasConfirmedLocation(true);
+        setIsLocationModalOpen(false);
+      } else {
+        if (isValidLocationSlug(savedLocation)) {
+          setSelectedLocationSlugState(savedLocation);
+        }
+        setHasConfirmedLocation(false);
+        setIsLocationModalOpen(true);
       }
 
       const savedCart = localStorage.getItem('tiffinwales_cart');
@@ -281,6 +304,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setSelectedLocation = (slug: LocationSlug) => {
     setSelectedLocationSlugState(slug);
+    setHasConfirmedLocation(true);
+    setIsLocationModalOpen(false);
+    try {
+      localStorage.setItem('tiffinwales_location', slug);
+      localStorage.setItem('tiffinwales_location_confirmed', '1');
+    } catch (e) {}
+  };
+
+  const openLocationModal = () => setIsLocationModalOpen(true);
+  const closeLocationModal = () => {
+    if (hasConfirmedLocation) {
+      setIsLocationModalOpen(false);
+    }
   };
 
   const commitAddToCart = (item: AddToCartInput, loc: LocationSlug, replaceCart: boolean) => {
@@ -444,6 +480,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         selectedLocation,
         cartLocationSlug,
         setSelectedLocation,
+        isLocationModalOpen,
+        hasConfirmedLocation,
+        openLocationModal,
+        closeLocationModal,
         pendingLocationSwitch,
         confirmLocationSwitch,
         cancelLocationSwitch,

@@ -1,0 +1,233 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(17, 24, 39, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 780px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffaf5 100%);
+  border: 2px solid #fed7aa;
+  border-radius: 22px;
+  padding: 28px 26px 26px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35);
+  animation: modalFadeIn 0.22s ease-out;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.closeBtn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid #fed7aa;
+  background: #fff7ed;
+  color: #9a3412;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.closeBtn:hover {
+  background: #ff6413;
+  border-color: #ff6413;
+  color: #ffffff;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.logoRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.logoImg {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.brandName {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: #111827;
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #111827;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #4b5563;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.locationCard {
+  text-align: left;
+  background: #ffffff;
+  border: 1.5px solid #fed7aa;
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.locationCard:hover {
+  transform: translateY(-3px);
+  border-color: var(--tw-orange, #ff6413);
+  box-shadow: 0 12px 28px rgba(255, 100, 19, 0.16);
+}
+
+.locationCardActive {
+  border: 2px solid var(--tw-orange, #ff6413);
+  background: #fffdf9;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  color: #c2410c;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.activeTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.kitchenName {
+  margin: 0 0 4px;
+  font-size: 1.28rem;
+  font-weight: 850;
+  color: #111827;
+}
+
+.cuisine {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--tw-orange, #ff6413);
+}
+
+.metaRows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  background: #fffaf5;
+  border: 1px solid #ffedd5;
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.metaRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #374151;
+}
+
+.metaIcon {
+  color: var(--tw-orange, #ff6413);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cardAction {
+  margin-top: auto;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--tw-orange, #ff6413);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.18s ease;
+}
+
+.locationCard:hover .cardAction {
+  background: #e85506;
+}
+
+@media (max-width: 680px) {
+  .modal {
+    padding: 22px 16px 18px;
+  }
+
+  .title {
+    font-size: 1.35rem;
+  }
+
+  .cardsGrid {
+    grid-template-columns: 1fr;
+  }
+}

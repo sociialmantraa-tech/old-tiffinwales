@@ -7,21 +7,35 @@ import { MapPin, Phone, Calendar, ArrowRight } from 'lucide-react';
 import styles from './SubscriptionTrackerBanner.module.css';
 
 export const SubscriptionTrackerBanner = () => {
-  const { subscription, selectedLocation } = useCart();
+  const { subscription, selectedLocation, openLocationModal } = useCart();
 
   return (
     <div className={styles.topBanner}>
       <div className={`tw-container ${styles.container}`}>
-        <div className={styles.location}>
+        <button
+          type="button"
+          onClick={openLocationModal}
+          className={styles.location}
+          title="Change Kitchen Location"
+          style={{
+            background: 'transparent',
+            border: 'none',
+            padding: 0,
+            color: 'inherit',
+            cursor: 'pointer',
+            textAlign: 'left',
+          }}
+        >
           <MapPin size={13} className={styles.icon} />
           <span className={styles.desktopAddress}>
             {selectedLocation.fullAddress}
             {selectedLocation.closedNote ? ` • ${selectedLocation.closedNote}` : ''}
+            <strong style={{ marginLeft: '8px', textDecoration: 'underline', opacity: 0.92 }}>Change Location</strong>
           </span>
           <span className={styles.mobileAddress}>
-            {selectedLocation.shortName} • Authentic Indian Tiffin
+            {selectedLocation.shortName} • <u>Change</u>
           </span>
-        </div>
+        </button>
 
         <div className={styles.rightSection}>
           {subscription && subscription.status === 'active' ? (
