@@ -78,24 +78,57 @@ export default function CheckoutPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderSuccess, setOrderSuccess] = useState(false);
+  const [confirmedOrderNumber, setConfirmedOrderNumber] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [redirectingOrder, setRedirectingOrder] = useState<{
+    orderNumber: string;
+    paymentUrl: string;
+  } | null>(null);
+  const [pendingRetryOrder, setPendingRetryOrder] = useState<{
+    orderId: number;
+    orderNumber: string;
+    orderKey: string;
+    paymentUrl: string;
+    status: string;
+  } | null>(null);
 
-  // Format card number with spaces every 4 digits
-  const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value.replace(/\D/g, '');
-    if (val.length > 16) val = val.slice(0, 16);
-    const formatted = val.match(/.{1,4}/g)?.join(' ') || val;
-    setFormData(prev => ({ ...prev, cardNumber: formatted }));
-  };
+  // Check if customer returned from WooCommerce Credit Card Payment page (paid vs failed/cancelled)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = sessionStorage.getItem('tw_pending_order');
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved?.orderId || !saved?.orderKey) return;
 
-  // Format expiry MM/YY
-  const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = e.target.value.replace(/\D/g, '');
-    if (val.length > 4) val = val.slice(0, 4);
-    if (val.length >= 3) {
-      val = `${val.slice(0, 2)}/${val.slice(2)}`;
-    }
-    setFormData(prev => ({ ...prev, cardExpiry: val }));
-  };
+      fetch(`/api/checkout/order-status?orderId=${encodeURIComponent(saved.orderId)}&key=${encodeURIComponent(saved.orderKey)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (!data?.ok) return;
+          if (data.isPaid) {
+            sessionStorage.removeItem('tw_pending_order');
+            if (saved.mealPlanDays && saved.mealPlanName) {
+              activateDemoPlan(saved.mealPlanDays, saved.mealPlanName);
+            }
+            if (saved.localOrder) {
+              addOrder({ ...saved.localOrder, orderNumber: `#${data.orderNumber}`, status: 'Active' });
+            }
+            clearCart();
+            setConfirmedOrderNumber(data.orderNumber);
+            setOrderSuccess(true);
+          } else if (data.isFailed || data.status === 'pending') {
+            setPendingRetryOrder({
+              orderId: data.orderId,
+              orderNumber: data.orderNumber,
+              orderKey: saved.orderKey,
+              paymentUrl: data.paymentUrl || saved.paymentUrl,
+              status: data.status,
+            });
+          }
+        })
+        .catch(() => {});
+    } catch {}
+  }, []);
 
   // If delivery is selected, force paymentMethod to card
   useEffect(() => {
@@ -124,41 +157,82 @@ export default function CheckoutPage() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Build WhatsApp backup message in case payment gateway is unreachable
+  const buildWhatsAppFallbackUrl = () => {
+    const itemsList = cart.map((i) => `• ${i.quantity}x ${i.name} ($${(i.price * i.quantity).toFixed(2)})`).join('\n');
+    const addr =
+      formData.deliveryMode === 'pickup'
+        ? `Store Pick-up (${activeKitchen.fullAddress})`
+        : `${formData.address}${formData.apartment ? ` ${formData.apartment}` : ''}, ${formData.city}, ${formData.state} ${formData.zipCode}`;
+    const msg = `Hi Tiffin Wales! I had an issue completing online payment and want to place my order:\n\nKitchen: ${activeKitchen.name}\nCustomer: ${formData.firstName} ${formData.lastName} (${formData.phone})\nMode: ${addr}\n\nItems:\n${itemsList}\n\nEstimated Total: $${grandTotal.toFixed(2)}`;
+    return `https://wa.me/19783288409?text=${encodeURIComponent(msg)}`;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPaymentError(null);
     setIsSubmitting(true);
 
-    const cleanCardDigits = formData.cardNumber.replace(/\s/g, '');
-    const last4 = cleanCardDigits.length >= 4 ? cleanCardDigits.slice(-4) : '8491';
+    try {
+      const res = await fetch('/api/checkout/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: {
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            email: formData.email,
+            phone: formData.phone,
+            address: formData.address,
+            apartment: formData.apartment,
+            city: formData.city,
+            state: formData.state,
+            zipCode: formData.zipCode,
+            notes: formData.notes,
+          },
+          deliveryMode: formData.deliveryMode,
+          kitchenSlug: activeKitchen.slug,
+          cart,
+        }),
+      });
 
-    setTimeout(() => {
-      // Check if any meal plan was purchased
-      const mealPlanItem = cart.find(i => i.isMealPlan);
-      if (mealPlanItem) {
-        const days = mealPlanItem.customization?.planDuration || 5;
-        activateDemoPlan(days, mealPlanItem.name);
+      const data = await res.json();
+
+      if (!res.ok || !data?.ok || !data?.paymentUrl) {
+        setPaymentError(
+          data?.error ||
+            'Could not reach our payment gateway right now. Your cart has NOT been cleared — please try again or complete your order via WhatsApp.'
+        );
+        setIsSubmitting(false);
+        return;
       }
 
-      // Save order to history with MASKED card reference only (zero raw card details stored)
-      const newOrder = {
-        id: `ord_${Date.now()}`,
-        orderNumber: `#TW-${Math.floor(1000 + Math.random() * 9000)}`,
+      // Save pending order snapshot in sessionStorage (cart stays intact until payment succeeds!)
+      const mealPlanItem = cart.find((i) => i.isMealPlan);
+      const pendingLocalOrder = {
+        id: `ord_${data.orderId}`,
+        orderNumber: `#${data.orderNumber}`,
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         status: 'Active' as const,
-        items: cart.map(item => ({
+        items: cart.map((item) => ({
           name: item.name,
           image: item.image,
           quantity: item.quantity,
           price: item.price,
           isMealPlan: item.isMealPlan,
-          customizationSummary: item.customization ? 
-            [
-              item.customization.breadType && (item.customization.breadType === '2roti' ? '2 Whole Wheat Rotis' : 'Naan'),
-              item.customization.spiceLevel && `${item.customization.spiceLevel.charAt(0).toUpperCase() + item.customization.spiceLevel.slice(1)} Spice`
-            ].filter(Boolean).join(' • ') : undefined
+          customizationSummary: item.customization
+            ? [
+                item.customization.breadType &&
+                  (item.customization.breadType === '2roti' ? '2 Whole Wheat Rotis' : 'Naan'),
+                item.customization.spiceLevel &&
+                  `${item.customization.spiceLevel.charAt(0).toUpperCase() + item.customization.spiceLevel.slice(1)} Spice`,
+              ]
+                .filter(Boolean)
+                .join(' • ')
+            : undefined,
         })),
         subtotal: cartTotal,
-        deliveryFee: deliveryFee,
+        deliveryFee,
         tax: estimatedTax,
         total: grandTotal,
         deliveryAddress: `${formData.address}${formData.apartment ? ` ${formData.apartment}` : ''}, ${formData.city}, ${formData.state} ${formData.zipCode}`,
@@ -166,24 +240,65 @@ export default function CheckoutPage() {
           formData.deliveryMode === 'pickup'
             ? `Free In-Store Pickup (${activeKitchen.fullAddress})`
             : `Scheduled Daily Delivery (From ${activeKitchen.name})`,
-        paymentMethod: `Paid via Card ending in •••• ${last4} (SSL Encrypted)`,
+        paymentMethod: 'Credit Card Payment (WooCommerce Gateway)',
         locationSlug: activeKitchen.slug,
-        locationName: activeKitchen.name
+        locationName: activeKitchen.name,
       };
-      addOrder(newOrder);
 
-      // Wipe sensitive in-memory inputs
-      setFormData(prev => ({ ...prev, cardNumber: '', cardCvc: '', cardExpiry: '' }));
-      clearCart();
+      try {
+        sessionStorage.setItem(
+          'tw_pending_order',
+          JSON.stringify({
+            orderId: data.orderId,
+            orderNumber: data.orderNumber,
+            orderKey: data.orderKey,
+            paymentUrl: data.paymentUrl,
+            mealPlanDays: mealPlanItem ? mealPlanItem.customization?.planDuration || 5 : null,
+            mealPlanName: mealPlanItem?.name || null,
+            localOrder: pendingLocalOrder,
+          })
+        );
+      } catch {}
+
+      setRedirectingOrder({
+        orderNumber: data.orderNumber,
+        paymentUrl: data.paymentUrl,
+      });
+
+      // Redirect to your live WooCommerce Credit Card Payment portal (custom_payment_gateway_card)
+      window.location.href = data.paymentUrl;
+    } catch {
+      setPaymentError(
+        'Network error while connecting to the payment gateway. Your cart is safe — please check your internet connection and retry, or order via WhatsApp.'
+      );
       setIsSubmitting(false);
-      setOrderSuccess(true);
-
-      // Redirect to account dashboard
-      setTimeout(() => {
-        router.push('/account');
-      }, 2000);
-    }, 1200);
+    }
   };
+
+  if (redirectingOrder) {
+    return (
+      <div className="tw-container" style={{ padding: '80px 20px', textAlign: 'center', maxWidth: '580px' }}>
+        <div style={{ color: 'var(--tw-orange)', marginBottom: '16px' }}>
+          <Lock size={52} style={{ margin: '0 auto' }} />
+        </div>
+        <h1 style={{ fontSize: '2rem', fontWeight: 900, marginBottom: '12px', color: '#111827' }}>
+          Redirecting to Secure Payment...
+        </h1>
+        <p style={{ color: '#4b5563', fontSize: '1rem', marginBottom: '24px', lineHeight: 1.6 }}>
+          Order <strong>#{redirectingOrder.orderNumber}</strong> has been created. We are opening our encrypted
+          <strong> Credit Card Payment</strong> portal on <strong>tiffinwales.com</strong>.
+        </p>
+        <a
+          href={redirectingOrder.paymentUrl}
+          className="btn-primary"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+        >
+          <span>Continue to Credit Card Payment</span>
+          <ArrowRight size={18} />
+        </a>
+      </div>
+    );
+  }
 
   if (orderSuccess) {
     return (
@@ -192,13 +307,14 @@ export default function CheckoutPage() {
           <CheckCircle2 size={64} style={{ margin: '0 auto' }} />
         </div>
         <h1 style={{ fontSize: '2.4rem', fontWeight: 900, marginBottom: '12px' }}>
-          Order Confirmed &amp; Subscription Active!
+          Order {confirmedOrderNumber ? `#${confirmedOrderNumber} ` : ''}Confirmed!
         </h1>
         <p style={{ color: '#4b5563', fontSize: '1.1rem', maxWidth: '520px', margin: '0 auto 24px auto' }}>
-          Thank you for choosing Tiffin Wales. Your meal plan has been registered and your 
-          <strong> remaining days are now tracked live</strong> on your account dashboard!
+          Thank you for choosing Tiffin Wales. Your payment was verified and your order has been sent to our kitchen!
         </p>
-        <p style={{ fontSize: '0.9rem', color: 'var(--tw-muted)' }}>Redirecting to your account dashboard...</p>
+        <button className="btn-primary" onClick={() => router.push('/account')}>
+          View My Orders &amp; Dashboard →
+        </button>
       </div>
     );
   }
@@ -454,82 +570,68 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* Real Card Input Fields Container */}
+                {/* Secure WooCommerce Payment Gateway Handoff Info */}
                 <div className={styles.cardFieldsContainer}>
-                  <div className={styles.fieldGroup}>
-                    <label className={styles.fieldLabel}>Cardholder Name *</label>
-                    <input
-                      type="text"
-                      name="cardName"
-                      required
-                      autoComplete="cc-name"
-                      spellCheck={false}
-                      value={formData.cardName}
-                      onChange={handleChange}
-                      placeholder="Name as printed on card"
-                      className={styles.textInput}
-                    />
-                  </div>
+                  <p style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55, color: '#374151' }}>
+                    Clicking <strong>Proceed to Secure Payment</strong> creates your official order and opens our
+                    encrypted <strong>Tiffin Wales Credit Card Payment Gateway</strong> to complete payment safely.
+                  </p>
+                  <p style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.5, color: '#6b7280' }}>
+                    If a card is declined or payment fails, your cart and order stay saved so you can retry immediately with another card.
+                  </p>
 
-                  <div className={styles.fieldGroup}>
-                    <label className={styles.fieldLabel}>Card Number *</label>
-                    <div className={styles.cardNumberWrap}>
-                      <CreditCard size={18} className={styles.cardInputIcon} />
-                      <input
-                        type="text"
-                        name="cardNumber"
-                        required
-                        autoComplete="cc-number"
-                        inputMode="numeric"
-                        spellCheck={false}
-                        maxLength={19}
-                        value={formData.cardNumber}
-                        onChange={handleCardNumberChange}
-                        placeholder="•••• •••• •••• ••••"
-                        className={styles.textInputWithIcon}
-                      />
-                      <Lock size={15} className={styles.cardLockIcon} />
+                  {pendingRetryOrder && (
+                    <div
+                      style={{
+                        background: '#fffbeb',
+                        border: '1.5px solid #fcd34d',
+                        borderRadius: '10px',
+                        padding: '12px 14px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                      }}
+                    >
+                      <strong style={{ fontSize: '0.86rem', color: '#92400e' }}>
+                        ⚠️ Payment Not Completed for Order #{pendingRetryOrder.orderNumber} ({pendingRetryOrder.status})
+                      </strong>
+                      <span style={{ fontSize: '0.8rem', color: '#78350f' }}>
+                        Your order was not charged. You can retry payment on that order or place a fresh order below.
+                      </span>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <a
+                          href={pendingRetryOrder.paymentUrl}
+                          className="btn-primary"
+                          style={{ padding: '7px 14px', fontSize: '0.8rem' }}
+                        >
+                          Retry Payment for Order #{pendingRetryOrder.orderNumber} →
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            try { sessionStorage.removeItem('tw_pending_order'); } catch {}
+                            setPendingRetryOrder(null);
+                          }}
+                          style={{
+                            padding: '7px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid #d1d5db',
+                            background: '#ffffff',
+                            color: '#374151',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Dismiss
+                        </button>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className={styles.formRow2} style={{ marginBottom: 0 }}>
-                    <div className={styles.fieldGroup}>
-                      <label className={styles.fieldLabel}>Expiration Date *</label>
-                      <input
-                        type="text"
-                        name="cardExpiry"
-                        required
-                        autoComplete="cc-exp"
-                        inputMode="numeric"
-                        spellCheck={false}
-                        maxLength={5}
-                        value={formData.cardExpiry}
-                        onChange={handleExpiryChange}
-                        placeholder="MM / YY"
-                        className={styles.textInput}
-                      />
-                    </div>
-                    <div className={styles.fieldGroup}>
-                      <label className={styles.fieldLabel}>Security Code (CVV / CVC) *</label>
-                      <input
-                        type="password"
-                        name="cardCvc"
-                        required
-                        autoComplete="cc-csc"
-                        inputMode="numeric"
-                        spellCheck={false}
-                        maxLength={4}
-                        value={formData.cardCvc}
-                        onChange={handleChange}
-                        placeholder="•••"
-                        className={styles.textInput}
-                      />
-                    </div>
-                  </div>
+                  )}
 
                   <div className={styles.sslBadge} style={{ alignSelf: 'flex-start', marginTop: '4px' }}>
                     <ShieldCheck size={14} />
-                    <span>256-Bit SSL Encrypted &amp; PCI-DSS Certified</span>
+                    <span>256-Bit SSL Encrypted &amp; PCI-DSS Certified Gateway</span>
                   </div>
                 </div>
               </div>
@@ -595,16 +697,59 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              {paymentError && (
+                <div
+                  style={{
+                    marginBottom: '14px',
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    background: '#fef2f2',
+                    border: '1.5px solid #fecaca',
+                    color: '#991b1b',
+                    fontSize: '0.82rem',
+                    lineHeight: 1.5,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                    <AlertCircle size={17} style={{ color: '#dc2626', flexShrink: 0, marginTop: '2px' }} />
+                    <span>{paymentError}</span>
+                  </div>
+                  <a
+                    href={buildWhatsAppFallbackUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '6px',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      background: '#16a34a',
+                      color: '#ffffff',
+                      fontWeight: 700,
+                      fontSize: '0.8rem',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <span>💬 Complete Order via WhatsApp Instead</span>
+                  </a>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={isSubmitting}
                 className={`btn-primary ${styles.submitBtnFull}`}
               >
                 {isSubmitting ? (
-                  <span>Processing Payment...</span>
+                  <span>Connecting to Payment Gateway...</span>
                 ) : (
                   <>
-                    <span>Place Order &amp; Activate Plan</span>
+                    <span>Proceed to Secure Payment</span>
                     <ArrowRight size={18} />
                   </>
                 )}
