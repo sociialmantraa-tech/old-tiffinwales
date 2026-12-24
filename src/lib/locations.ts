@@ -23,6 +23,7 @@ export interface KitchenLocation {
   lon: number;
   maxDeliveryMiles: number;
   badge: string;
+  image: string;
   defaultCity: string;
   defaultZip: string;
   defaultStreet: string;
@@ -54,6 +55,7 @@ export const KITCHEN_LOCATIONS: KitchenLocation[] = [
     lon: -71.1165,
     maxDeliveryMiles: 15,
     badge: 'Flagship Kitchen',
+    image: '/locations/cambridge-kitchen.webp',
     defaultCity: 'Cambridge',
     defaultZip: '02138',
     defaultStreet: '1001 Massachusetts Ave',
@@ -86,6 +88,7 @@ export const KITCHEN_LOCATIONS: KitchenLocation[] = [
     lon: -71.3638,
     maxDeliveryMiles: 15,
     badge: 'New Kitchen • Pure Veg',
+    image: '/locations/chelmsford-kitchen.webp',
     defaultCity: 'Chelmsford',
     defaultZip: '01824',
     defaultStreet: '90 Drum Hill Rd',

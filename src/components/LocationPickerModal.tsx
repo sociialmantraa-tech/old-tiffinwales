@@ -87,36 +87,46 @@ export const LocationPickerModal: React.FC = () => {
                 onClick={() => handleSelect(loc)}
                 className={`${styles.locationCard} ${isActive ? styles.locationCardActive : ''}`}
               >
-                <div className={styles.cardTop}>
-                  <span className={styles.badge}>{loc.badge}</span>
-                  {isActive && (
-                    <span className={styles.activeTag}>
-                      <CheckCircle2 size={13} />
-                      Selected
-                    </span>
-                  )}
-                </div>
-
-                <h3 className={styles.kitchenName}>{loc.name}</h3>
-                <p className={styles.cuisine}>{loc.cuisine}</p>
-
-                <div className={styles.metaRows}>
-                  <div className={styles.metaRow}>
-                    <MapPin size={14} className={styles.metaIcon} />
-                    <span>{loc.fullAddress}</span>
-                  </div>
-                  <div className={styles.metaRow}>
-                    <Clock size={14} className={styles.metaIcon} />
-                    <span>
-                      {loc.hours}
-                      {loc.closedNote ? ` (${loc.closedNote})` : ''}
-                    </span>
+                <div className={styles.cardImageWrap}>
+                  <img
+                    src={loc.image}
+                    alt={`${loc.name} — ${loc.cuisine}`}
+                    className={styles.cardImage}
+                  />
+                  <div className={styles.cardImageOverlay} />
+                  <div className={styles.cardTopOnImage}>
+                    <span className={styles.badge}>{loc.badge}</span>
+                    {isActive && (
+                      <span className={styles.activeTag}>
+                        <CheckCircle2 size={13} />
+                        Selected
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <div className={styles.cardAction}>
-                  <span>Browse {loc.shortName} Menu</span>
-                  <ArrowRight size={15} />
+                <div className={styles.cardBody}>
+                  <h3 className={styles.kitchenName}>{loc.name}</h3>
+                  <p className={styles.cuisine}>{loc.cuisine}</p>
+
+                  <div className={styles.metaRows}>
+                    <div className={styles.metaRow}>
+                      <MapPin size={14} className={styles.metaIcon} />
+                      <span>{loc.fullAddress}</span>
+                    </div>
+                    <div className={styles.metaRow}>
+                      <Clock size={14} className={styles.metaIcon} />
+                      <span>
+                        {loc.hours}
+                        {loc.closedNote ? ` (${loc.closedNote})` : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={styles.cardAction}>
+                    <span>Browse {loc.shortName} Menu</span>
+                    <ArrowRight size={15} />
+                  </div>
                 </div>
               </button>
             );

@@ -42,52 +42,62 @@ export const LocationsSelectorSection: React.FC<LocationsSelectorSectionProps> =
                 key={loc.slug}
                 className={`${styles.card} ${isSelected ? styles.cardActive : ''}`}
               >
-                <div className={styles.cardTop}>
-                  <span className={styles.badge}>{loc.badge}</span>
-                  {isSelected && (
-                    <span className={styles.activePill}>
-                      <CheckCircle2 size={13} />
-                      Active Kitchen
-                    </span>
-                  )}
-                </div>
-
-                <h3 className={styles.kitchenName}>{loc.name}</h3>
-                <p className={styles.cuisine}>{loc.cuisine}</p>
-                <p className={styles.tagline}>{loc.tagline}</p>
-
-                <div className={styles.metaList}>
-                  <div className={styles.metaRow}>
-                    <MapPin size={15} className={styles.metaIcon} />
-                    <span>{loc.fullAddress}</span>
-                  </div>
-                  <div className={styles.metaRow}>
-                    <Clock size={15} className={styles.metaIcon} />
-                    <span>
-                      {loc.hours}
-                      {loc.closedNote ? ` (${loc.closedNote})` : ''}
-                    </span>
-                  </div>
-                  <div className={styles.metaRow}>
-                    <Phone size={15} className={styles.metaIcon} />
-                    <span>{loc.phone}</span>
+                <div className={styles.cardImageWrap}>
+                  <img
+                    src={loc.image}
+                    alt={`${loc.name} — ${loc.cuisine}`}
+                    className={styles.cardImage}
+                  />
+                  <div className={styles.cardImageOverlay} />
+                  <div className={styles.cardTopOnImage}>
+                    <span className={styles.badge}>{loc.badge}</span>
+                    {isSelected && (
+                      <span className={styles.activePill}>
+                        <CheckCircle2 size={13} />
+                        Active Kitchen
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                <ul className={styles.highlights}>
-                  {loc.highlights.map((h) => (
-                    <li key={h}>✓ {h}</li>
-                  ))}
-                </ul>
+                <div className={styles.cardBody}>
+                  <h3 className={styles.kitchenName}>{loc.name}</h3>
+                  <p className={styles.cuisine}>{loc.cuisine}</p>
+                  <p className={styles.tagline}>{loc.tagline}</p>
 
-                <button
-                  type="button"
-                  onClick={() => handleChooseKitchen(loc)}
-                  className={`btn-primary ${styles.ctaBtn}`}
-                >
-                  <span>Explore {loc.shortName} Menu</span>
-                  <ArrowRight size={16} />
-                </button>
+                  <div className={styles.metaList}>
+                    <div className={styles.metaRow}>
+                      <MapPin size={15} className={styles.metaIcon} />
+                      <span>{loc.fullAddress}</span>
+                    </div>
+                    <div className={styles.metaRow}>
+                      <Clock size={15} className={styles.metaIcon} />
+                      <span>
+                        {loc.hours}
+                        {loc.closedNote ? ` (${loc.closedNote})` : ''}
+                      </span>
+                    </div>
+                    <div className={styles.metaRow}>
+                      <Phone size={15} className={styles.metaIcon} />
+                      <span>{loc.phone}</span>
+                    </div>
+                  </div>
+
+                  <ul className={styles.highlights}>
+                    {loc.highlights.map((h) => (
+                      <li key={h}>✓ {h}</li>
+                    ))}
+                  </ul>
+
+                  <button
+                    type="button"
+                    onClick={() => handleChooseKitchen(loc)}
+                    className={`btn-primary ${styles.ctaBtn}`}
+                  >
+                    <span>Explore {loc.shortName} Menu</span>
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </div>
             );
           })}
