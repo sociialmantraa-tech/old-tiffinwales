@@ -67,6 +67,24 @@ export const Navbar = () => {
     return current === target || current.startsWith(target + '/');
   };
 
+  const isChelmsford = selectedLocationSlug === 'chelmsford';
+
+  const orderExtrasChildren = isChelmsford
+    ? [
+        { name: 'SPECIAL SNACKS', href: '/menu?category=Special+Snacks', icon: Sparkles },
+        { name: 'PAV BHAJI & CHOLE BHATURE', href: '/menu?category=Pav+Bhaji+%26+Chole+Bhature', icon: Utensils },
+        { name: 'SANDWICHES', href: '/menu?category=Sandwiches', icon: UtensilsCrossed },
+        { name: 'DRINKS & LASSI', href: '/menu?category=Drinks', icon: Heart },
+        { name: 'OTHER ADD-ONS', href: '/menu?category=Other+Add-ons', icon: Sparkles },
+      ]
+    : [
+        { name: 'VEG', href: '/menu?category=Veg', icon: Utensils },
+        { name: 'NON-VEG', href: '/menu?category=Non-Veg', icon: Flame },
+        { name: 'BREADS', href: '/menu?category=Breads', icon: UtensilsCrossed },
+        { name: 'SAMOSA', href: '/menu?category=Samosa', icon: Sparkles },
+        { name: 'MANGO LASSI', href: '/menu?category=Mango+Lassi', icon: Heart },
+      ];
+
   const navLinks = [
     { name: 'HOME', href: '/', icon: Home },
     {
@@ -79,18 +97,12 @@ export const Navbar = () => {
         { name: 'All Kitchen Locations', href: '/locations', icon: MapPin },
       ]
     },
-    { name: 'TIFFIN', href: selectedLocationSlug === 'chelmsford' ? '/chelmsford' : '/tiffin', icon: UtensilsCrossed },
+    { name: 'TIFFIN', href: isChelmsford ? '/chelmsford' : '/tiffin', icon: UtensilsCrossed },
     { 
       name: 'ORDER EXTRAS', 
       href: '/menu', 
       icon: Sparkles,
-      children: [
-        { name: 'VEG', href: '/menu?category=Veg', icon: Utensils },
-        { name: 'NON-VEG', href: '/menu?category=Non-Veg', icon: Flame },
-        { name: 'BREADS', href: '/menu?category=Breads', icon: UtensilsCrossed },
-        { name: 'SAMOSA', href: '/menu?category=Samosa', icon: Sparkles },
-        { name: 'MANGO LASSI', href: '/menu?category=Mango+Lassi', icon: Heart },
-      ]
+      children: orderExtrasChildren
     },
     { name: 'WEEKLY MENU', href: '/#weekly-menu', icon: CalendarDays },
     { name: 'ABOUT US', href: '/about', icon: Info },

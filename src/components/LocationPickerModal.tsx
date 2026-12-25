@@ -24,13 +24,13 @@ export const LocationPickerModal: React.FC = () => {
   const handleSelect = (loc: KitchenLocation) => {
     setSelectedLocation(loc.slug);
 
-    // Navigate user cleanly to the chosen location's menu/items if appropriate
+    // If switching kitchens while on a location-specific page, navigate cleanly; otherwise reveal the tailored page
     if (loc.slug === 'chelmsford') {
-      if (!pathname?.startsWith('/chelmsford') && !pathname?.startsWith('/menu')) {
+      if (pathname?.startsWith('/tiffin') || pathname?.startsWith('/locations')) {
         router.push('/chelmsford');
       }
     } else if (loc.slug === 'cambridge') {
-      if (pathname?.startsWith('/chelmsford')) {
+      if (pathname?.startsWith('/chelmsford') || pathname?.startsWith('/locations')) {
         router.push('/tiffin');
       }
     }
@@ -38,7 +38,7 @@ export const LocationPickerModal: React.FC = () => {
 
   return (
     <div
-      className={styles.overlay}
+      className={`${styles.overlay} ${!hasConfirmedLocation ? styles.fullGate : ''}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="select-location-title"

@@ -11,6 +11,12 @@
   overflow-y: auto;
 }
 
+/* Full-screen welcome gate on initial domain open (hides website details until location is chosen) */
+.fullGate {
+  background: radial-gradient(circle at 50% 0%, #fff0e0 0%, #fffaf5 55%, #ffeedb 100%);
+  backdrop-filter: none;
+}
+
 .modal {
   position: relative;
   width: 100%;

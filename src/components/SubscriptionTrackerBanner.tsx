@@ -48,10 +48,10 @@ export const SubscriptionTrackerBanner = () => {
                 <span className={styles.greenDot}></span>
               )}
               <span className={styles.planName}>
-                {subscription.dietType === 'veg' 
-                  ? 'Pure Veg Plan' 
-                  : subscription.dietType === 'non-veg' 
-                    ? 'Non-Veg Plan' 
+                {selectedLocation.slug === 'chelmsford' || subscription.dietType === 'veg'
+                  ? 'Pure Veg Plan'
+                  : subscription.dietType === 'non-veg'
+                    ? 'Non-Veg Plan'
                     : 'Veg & Non-Veg Plan'}:
               </span>
               <span className={styles.daysHighlight}>

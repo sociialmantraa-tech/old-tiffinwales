@@ -13,9 +13,12 @@ import {
   UtensilsCrossed,
   HelpCircle
 } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
 import styles from './Footer.module.css';
 
 export const Footer = () => {
+  const { selectedLocationSlug, selectedLocation } = useCart();
+  const isChelmsford = selectedLocationSlug === 'chelmsford';
   return (
     <footer className={styles.footer}>
       {/* Main Footer Content */}
@@ -39,7 +42,9 @@ export const Footer = () => {
           </Link>
 
           <p className={styles.brandDesc}>
-            Authentic, homestyle Indian meal delivery serving Cambridge, Harvard, MIT, Boston, and surrounding university quarters. Fresh daily cooking with zero preservatives.
+            {isChelmsford
+              ? 'Authentic Pure Vegetarian Indian tiffin & street food kitchen serving Chelmsford, Lowell, Billerica, Westford & surrounding communities. Fresh daily cooking with zero preservatives.'
+              : 'Authentic, homestyle Indian meal delivery serving Cambridge, Harvard, MIT, Boston, and surrounding university quarters. Fresh daily cooking with zero preservatives.'}
           </p>
 
           <div className={styles.ratingBadge}>
@@ -85,33 +90,64 @@ export const Footer = () => {
         <div className={styles.linkCol}>
           <h4 className={styles.colTitle}>
             <span className={styles.colTitleDot}></span>
-            Meal Plans
+            {isChelmsford ? 'Chelmsford Menu' : 'Meal Plans'}
           </h4>
           <ul className={styles.linkList}>
-            <li>
-              <Link href="/tiffin">
-                <ChevronRight size={13} className={styles.linkArrow} />
-                <span>Veg Tiffin</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/tiffin">
-                <ChevronRight size={13} className={styles.linkArrow} />
-                <span>Non-Veg Tiffin</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/tiffin">
-                <ChevronRight size={13} className={styles.linkArrow} />
-                <span>Veg &amp; Non-Veg Mix</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/tiffin">
-                <ChevronRight size={13} className={styles.linkArrow} />
-                <span>All Tiffin Plans</span>
-              </Link>
-            </li>
+            {isChelmsford ? (
+              <>
+                <li>
+                  <Link href="/chelmsford">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>Daily &amp; Weekly Veg Tiffins</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/menu?category=Special+Snacks">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>Vada Pav &amp; Dabeli</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/menu?category=Sandwiches">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>Grilled Sandwiches</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/menu?category=Drinks">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>Chaas &amp; Mango Lassi</span>
+                  </Link>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <Link href="/tiffin">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>Veg Tiffin</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/tiffin">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>Non-Veg Tiffin</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/tiffin">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>Veg &amp; Non-Veg Mix</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/tiffin">
+                    <ChevronRight size={13} className={styles.linkArrow} />
+                    <span>All Tiffin Plans</span>
+                  </Link>
+                </li>
+              </>
+            )}
           </ul>
         </div>
 
@@ -163,7 +199,7 @@ export const Footer = () => {
               </div>
               <div>
                 <strong>Kitchen &amp; Pickup Counter</strong>
-                <p>1001 Massachusetts Ave, Cambridge, MA 02138</p>
+                <p>{selectedLocation.fullAddress}</p>
               </div>
             </div>
 
@@ -172,9 +208,18 @@ export const Footer = () => {
                 <Clock size={16} />
               </div>
               <div>
-                <strong>Open : Monday to Sunday</strong>
-                <p>Morning 11:00 AM – 03:00 PM</p>
-                <p>Evening 5:00 PM - 10:00 PM</p>
+                <strong>{isChelmsford ? 'Open : Mon–Tue & Thu–Sun' : 'Open : Monday to Sunday'}</strong>
+                {isChelmsford ? (
+                  <>
+                    <p>Mon, Tue, Sun: 12:00 PM – 9:00 PM</p>
+                    <p>Thu–Sat: 12:00 PM – 10:00 PM • Wed: CLOSED</p>
+                  </>
+                ) : (
+                  <>
+                    <p>Morning 11:00 AM – 03:00 PM</p>
+                    <p>Evening 5:00 PM - 10:00 PM</p>
+                  </>
+                )}
               </div>
             </div>
 
@@ -184,7 +229,7 @@ export const Footer = () => {
               </div>
               <div>
                 <strong>Order Support &amp; WhatsApp</strong>
-                <p>+1 (617) 555-0199</p>
+                <p>{selectedLocation.phone}</p>
               </div>
             </div>
           </div>

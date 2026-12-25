@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useCart } from '@/context/CartContext';
 import styles from './ExtraDelightsSection.module.css';
 
 interface AddonCard {
@@ -14,14 +15,14 @@ interface AddonCard {
   link: string;
 }
 
-const ADDON_CARDS: AddonCard[] = [
+const CAMBRIDGE_ADDON_CARDS: AddonCard[] = [
   {
     id: 'veg-speciality',
     title: 'Veg Speciality',
     subtitle: 'Add an extra portion of fresh, home-style veg sabji to make your meal more satisfying.',
     icon: '🥗',
     image: '/addons/veg-speciality.jpg',
-    link: '/menu?category=veg',
+    link: '/menu?category=Veg',
   },
   {
     id: 'non-veg-speciality',
@@ -29,7 +30,7 @@ const ADDON_CARDS: AddonCard[] = [
     subtitle: 'Add some extra flavor to your meal with a serving of freshly prepared non-veg dishes, cooked with authentic spices.',
     icon: '🍗',
     image: '/addons/non-veg-speciality.jpg',
-    link: '/menu?category=non-veg',
+    link: '/menu?category=Non-Veg',
   },
   {
     id: 'breads',
@@ -37,7 +38,7 @@ const ADDON_CARDS: AddonCard[] = [
     subtitle: 'Add some Extra rotis, naan, parathas, and freshly prepared Indian breads served hot.',
     icon: '🫓',
     image: '/addons/breads.jpg',
-    link: '/menu?category=breads',
+    link: '/menu?category=Breads',
   },
   {
     id: 'mango-lassi',
@@ -45,7 +46,7 @@ const ADDON_CARDS: AddonCard[] = [
     subtitle: 'Add some extra refreshment to your tiffin with our rich and creamy Mango Lassi, made fresh for the perfect meal pairing.',
     icon: '🥤',
     image: '/addons/mango-lassi.webp',
-    link: '/menu?category=beverages',
+    link: '/menu?category=Mango+Lassi',
   },
   {
     id: 'samosa',
@@ -53,26 +54,77 @@ const ADDON_CARDS: AddonCard[] = [
     subtitle: 'Add some extra crunch with freshly made samosas, crispy on the outside and packed with flavorful filling.',
     icon: '😋',
     image: '/addons/samosa.webp',
-    link: '/menu?category=snacks',
+    link: '/menu?category=Samosa',
+  },
+];
+
+const CHELMSFORD_ADDON_CARDS: AddonCard[] = [
+  {
+    id: 'special-snacks',
+    title: 'Vada Pav & Dabeli',
+    subtitle: 'Signature 4-piece Butter Vada Pav & authentic Kutchi Dabeli packs toasted fresh to order.',
+    icon: '🥟',
+    image: 'https://tiffinwales.com/wp-content/uploads/2026/12/jb-4-butter-vada-pav.webp',
+    link: '/menu?category=Special+Snacks',
+  },
+  {
+    id: 'pav-bhaji',
+    title: 'Pav Bhaji & Chole Bhature',
+    subtitle: 'Iconic Mumbai butter-toasted Bhaji Pav and Punjabi Chole Bhature cooked fresh daily.',
+    icon: '🍛',
+    image: 'https://tiffinwales.com/wp-content/uploads/2026/12/jb-bhaji-pav.webp',
+    link: '/menu?category=Pav+Bhaji+%26+Chole+Bhature',
+  },
+  {
+    id: 'sandwiches',
+    title: 'Grilled Sandwiches',
+    subtitle: 'Mumbai-style Bombay Veg, Masala Toast, Veg Cheese Grill & Paneer Tikka Grill Sandwiches.',
+    icon: '🥪',
+    image: 'https://tiffinwales.com/wp-content/uploads/2026/12/jb-paneer-tikka-grill-sandwich.webp',
+    link: '/menu?category=Sandwiches',
+  },
+  {
+    id: 'drinks',
+    title: 'Chaas & Lassi',
+    subtitle: 'Refreshing homemade Masala Chaas, Sweet Lassi, and Alphonso Mango Lassi.',
+    icon: '🥤',
+    image: 'https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi.webp',
+    link: '/menu?category=Drinks',
+  },
+  {
+    id: 'other-addons',
+    title: 'Naan & Gulab Jamun',
+    subtitle: 'Extra Butter Naan, single Cheese Vada Pav, single Dabeli, and warm Gulab Jamun.',
+    icon: '🍮',
+    image: 'https://tiffinwales.com/wp-content/uploads/2026/12/jb-gulab-jamun.webp',
+    link: '/menu?category=Other+Add-ons',
   },
 ];
 
 export const ExtraDelightsSection: React.FC = () => {
+  const { selectedLocationSlug } = useCart();
+  const isChelmsford = selectedLocationSlug === 'chelmsford';
+  const cards = isChelmsford ? CHELMSFORD_ADDON_CARDS : CAMBRIDGE_ADDON_CARDS;
+
   return (
     <section className={styles.section} id="extra-delights">
       <div className={styles.container}>
         {/* Header */}
         <div className={styles.heading}>
           <span className={styles.subtitle}>EXTRA DELIGHTS</span>
-          <h2 className={styles.title}>Perfect Add-Ons for Every Meal</h2>
+          <h2 className={styles.title}>
+            {isChelmsford ? 'Chelmsford Street Food & Add-Ons' : 'Perfect Add-Ons for Every Meal'}
+          </h2>
           <p className={styles.description}>
-            Enhance your tiffin with delicious add-ons available separately. Choose from extra sabji, non-veg dishes, snacks, beverages, and more to complete your meal.
+            {isChelmsford
+              ? 'Order fresh Butter Vada Pav, Kutchi Dabeli, Mumbai Bhaji Pav, Chole Bhature, grilled sandwiches, and chilled Masala Chaas standalone or alongside your tiffin.'
+              : 'Enhance your tiffin with delicious add-ons available separately. Choose from extra sabji, non-veg dishes, snacks, beverages, and more to complete your meal.'}
           </p>
         </div>
 
         {/* 5-Card Grid */}
         <div className={styles.grid}>
-          {ADDON_CARDS.map((card) => (
+          {cards.map((card) => (
             <Link
               key={card.id}
               href={card.link}

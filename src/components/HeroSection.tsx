@@ -3,9 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
 import styles from './HeroSection.module.css';
 
 export const HeroSection = () => {
+  const { selectedLocationSlug } = useCart();
+  const isChelmsford = selectedLocationSlug === 'chelmsford';
   return (
     <section className={styles.heroSection}>
       {/* Decorative Floating Culinary Elements */}
@@ -39,21 +42,32 @@ export const HeroSection = () => {
           {/* Left Column: Heading, Subtitle, CTAs & Live Trust Badge */}
           <div className={styles.leftCol}>
             <h1 className={styles.heroTitle}>
-              <span className={styles.titleLine}>Indian Tiffin Service in Cambridge</span>
-              <span className={`${styles.titleLine} ${styles.highlightCity}`}>Boston, Massachusetts</span>
+              {isChelmsford ? (
+                <>
+                  <span className={styles.titleLine}>Pure Veg Tiffin Service in</span>
+                  <span className={`${styles.titleLine} ${styles.highlightCity}`}>Chelmsford, Massachusetts</span>
+                </>
+              ) : (
+                <>
+                  <span className={styles.titleLine}>Indian Tiffin Service in Cambridge</span>
+                  <span className={`${styles.titleLine} ${styles.highlightCity}`}>Boston, Massachusetts</span>
+                </>
+              )}
             </h1>
 
             <p className={styles.heroSubtitle}>
-              Fresh Homemade Indian Meals Delivered Daily across Harvard, MIT, Cambridge &amp; Boston.
+              {isChelmsford
+                ? 'Fresh Homemade Pure Veg Tiffins, Weekly 5-Tiffins ($70), Butter Vada Pav, Dabeli & Street Food from 90 Drum Hill Rd, Chelmsford.'
+                : 'Fresh Homemade Indian Meals Delivered Daily across Harvard, MIT, Cambridge & Boston.'}
             </p>
 
             {/* Action Buttons */}
             <div className={styles.ctaRow}>
-              <Link href="/tiffin" className={styles.heroBtnPrimary}>
+              <Link href={isChelmsford ? '/chelmsford' : '/tiffin'} className={styles.heroBtnPrimary}>
                 <span>Order Now</span>
                 <ArrowRight size={16} />
               </Link>
-              <Link href="/food-menu" className={styles.heroBtnSecondary}>
+              <Link href="/#weekly-menu" className={styles.heroBtnSecondary}>
                 <span>Explore Weekly Menu</span>
               </Link>
             </div>
@@ -62,7 +76,7 @@ export const HeroSection = () => {
             <div className={styles.trustBadgeWrapper}>
               <img
                 src="/live-trust-badge.png"
-                alt="500+ Happy Customers | Daily Delivery | Fresh Homemade Meals | Veg & Non-Veg Options"
+                alt="500+ Happy Customers | Daily Delivery | Fresh Homemade Meals"
                 className={styles.trustBadgeImg}
                 width={315}
                 height={59}
@@ -74,8 +88,12 @@ export const HeroSection = () => {
           <div className={styles.rightCol}>
             <div className={styles.heroImageCard}>
               <img
-                src="/hero-food-authentic.webp"
-                alt="Tiffin Wales Authentic Indian Tiffin Box Meal Service Cambridge Boston"
+                src={isChelmsford ? '/locations/chelmsford-kitchen.webp' : '/hero-food-authentic.webp'}
+                alt={
+                  isChelmsford
+                    ? 'Tiffin Wales Chelmsford Pure Veg Tiffins, Butter Vada Pav & Street Food'
+                    : 'Tiffin Wales Authentic Indian Tiffin Box Meal Service Cambridge Boston'
+                }
                 className={styles.heroFoodBannerImg}
                 loading="eager"
                 fetchPriority="high"
