@@ -3,10 +3,12 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { 
   Calendar, 
   Clock, 
   MapPin, 
+  Store, 
   Utensils, 
   PauseCircle, 
   PlayCircle, 
@@ -72,8 +74,20 @@ export default function AccountPage() {
     consumeDay, 
     skipNextMeal, 
     togglePauseSubscription, 
-    addToCart
+    addToCart,
+    selectedLocation,
+    selectedLocationSlug,
+    openLocationModal
   } = useCart();
+  const siteConfig = useSiteConfig();
+
+  const activeLoc =
+    siteConfig.locations.find((l) => l.slug === selectedLocationSlug) || selectedLocation;
+  const subLocSlug = subscription?.locationSlug || selectedLocationSlug;
+  const subLoc =
+    siteConfig.locations.find((l) => l.slug === subLocSlug) || activeLoc;
+  const isSubChelmsford = subLoc.slug === 'chelmsford';
+  const isActiveChelmsford = activeLoc.slug === 'chelmsford';
 
   // Auth State
   const [currentUser, setCurrentUser] = useState<CustomerUser | null>(null);
@@ -469,12 +483,47 @@ export default function AccountPage() {
                 <div>
                   <span className={styles.welcomeLabel}>Welcome back,</span>
                   <h1 className={styles.profileName}>{currentUser.displayName || currentUser.username}</h1>
-                  <p className={styles.profileMeta}>Cambridge, MA • Member since {currentUser.memberSince}</p>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '4px 11px',
+                        borderRadius: '999px',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        background: isActiveChelmsford ? '#ecfdf5' : '#fff7ed',
+                        color: isActiveChelmsford ? '#065f46' : '#c2410c',
+                        border: `1.5px solid ${isActiveChelmsford ? '#6ee7b7' : '#fdba74'}`,
+                      }}
+                    >
+                      <Store size={13} />
+                      <span>Active Store: {activeLoc.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={openLocationModal}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        color: 'var(--tw-orange)',
+                        textDecoration: 'underline',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Switch Store
+                    </button>
+                    <span className={styles.profileMeta} style={{ margin: 0 }}>• Member since {currentUser.memberSince}</span>
+                  </div>
                 </div>
               </div>
 
               <div className={styles.quickActionBtns}>
-                <Link href="/tiffin" className="btn-outline btn-sm">
+                <Link href={activeLoc.menuRoute} className="btn-outline btn-sm">
                   <Plus size={15} />
                   <span>Browse Meal Plans</span>
                 </Link>
@@ -836,10 +885,29 @@ export default function AccountPage() {
                     <div className={styles.trackerCard}>
                       <div className={styles.cardHeader}>
                         <div className={styles.planTitleBox}>
-                          <span className={styles.activePill}>
-                            <span className={styles.pulsingDot}></span>
-                            {subscription.status.toUpperCase()} SUBSCRIPTION
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            <span className={styles.activePill}>
+                              <span className={styles.pulsingDot}></span>
+                              {subscription.status.toUpperCase()} SUBSCRIPTION
+                            </span>
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '4px 12px',
+                                borderRadius: '999px',
+                                fontSize: '0.76rem',
+                                fontWeight: 800,
+                                background: isSubChelmsford ? '#ecfdf5' : '#fff7ed',
+                                color: isSubChelmsford ? '#065f46' : '#c2410c',
+                                border: `1.5px solid ${isSubChelmsford ? '#10b981' : '#ff6413'}`,
+                              }}
+                            >
+                              <Store size={13} />
+                              <span>Store: {subscription.locationName || subLoc.name}</span>
+                            </span>
+                          </div>
                           <h2 className={styles.planHeading}>{subscription.planName}</h2>
 
                           {/* Prominent Veg / Non-Veg / Mix Badge */}
@@ -898,8 +966,60 @@ export default function AccountPage() {
                         </div>
                       </div>
 
-                      {/* Next Delivery Schedule & Details (4 cards) */}
+                      {/* Next Delivery Schedule & Details */}
                       <div className={styles.deliveryScheduleBox}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '10px',
+                            padding: '10px 14px',
+                            marginBottom: '12px',
+                            borderRadius: '10px',
+                            background: isSubChelmsford ? '#ecfdf5' : '#fff7ed',
+                            border: `1.5px solid ${isSubChelmsford ? '#6ee7b7' : '#fdba74'}`,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <Store size={18} style={{ color: isSubChelmsford ? '#059669' : '#ff6413', flexShrink: 0 }} />
+                            <div>
+                              <span
+                                style={{
+                                  display: 'block',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 800,
+                                  textTransform: 'uppercase',
+                                  letterSpacing: '0.5px',
+                                  color: isSubChelmsford ? '#065f46' : '#9a3412',
+                                }}
+                              >
+                                Kitchen Store Location
+                              </span>
+                              <strong style={{ fontSize: '0.92rem', color: '#111827' }}>
+                                {subscription.locationName || subLoc.name} — {subscription.locationAddress || subLoc.fullAddress}
+                              </strong>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={openLocationModal}
+                            style={{
+                              padding: '5px 11px',
+                              borderRadius: '8px',
+                              border: `1px solid ${isSubChelmsford ? '#10b981' : '#ff6413'}`,
+                              background: '#ffffff',
+                              color: isSubChelmsford ? '#065f46' : '#c2410c',
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Change Store
+                          </button>
+                        </div>
+
                         <div className={styles.scheduleRow}>
                           <div className={styles.scheduleItem}>
                             <Clock size={18} className={styles.scheduleIcon} />
@@ -1042,8 +1162,10 @@ export default function AccountPage() {
                         <ShieldCheck size={26} className={styles.shieldIcon} />
                         <div>
                           <h4>Need Address or Time Change?</h4>
-                          <p>Our Cambridge kitchen team can adjust your delivery address or time slot anytime.</p>
-                          <p className={styles.hotlineText}>📞 Call us: +1 (617) 555-0199</p>
+                          <p>
+                            Our <strong>{subLoc.name}</strong> kitchen team ({subLoc.address}, {subLoc.city}) can adjust your delivery address or time slot anytime.
+                          </p>
+                          <p className={styles.hotlineText}>📞 Call us: {subLoc.phone}</p>
                         </div>
                       </div>
                     </div>
@@ -1051,9 +1173,9 @@ export default function AccountPage() {
                 ) : (
                   <div className={styles.dashboardIntroBox} style={{ textAlign: 'center', padding: '50px 20px' }}>
                     <h3 style={{ fontSize: '1.4rem', fontWeight: 900, marginBottom: '10px' }}>No Active Tiffin Subscription</h3>
-                    <p>You do not currently have an active meal subscription.</p>
-                    <Link href="/tiffin" className="btn-primary" style={{ display: 'inline-flex', marginTop: '12px' }}>
-                      <span>View Meal Plans</span>
+                    <p>You do not currently have an active meal subscription for <strong>{activeLoc.name}</strong>.</p>
+                    <Link href={activeLoc.menuRoute} className="btn-primary" style={{ display: 'inline-flex', marginTop: '12px' }}>
+                      <span>View {activeLoc.shortName} Meal Plans</span>
                       <ArrowRight size={16} />
                     </Link>
                   </div>

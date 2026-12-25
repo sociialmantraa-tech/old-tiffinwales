@@ -72,6 +72,9 @@ export interface UserSubscription {
   dietType?: 'veg' | 'non-veg' | 'mix';
   dietLabel?: string;
   selectedDishes?: string[];
+  locationSlug?: 'cambridge' | 'chelmsford';
+  locationName?: string;
+  locationAddress?: string;
 }
 
 export interface UserOrder {

@@ -72,7 +72,10 @@ const DEFAULT_DEMO_SUB: UserSubscription = {
   status: 'active',
   address: '1001 Massachusetts Ave, Cambridge, MA 02138',
   spiceLevel: 'Medium Spice',
-  breadType: '2 Whole Wheat Rotis'
+  breadType: '2 Whole Wheat Rotis',
+  locationSlug: 'cambridge',
+  locationName: 'Cambridge & Boston',
+  locationAddress: '1001 Massachusetts Ave, Cambridge, MA 02138'
 };
 
 const DEFAULT_ORDERS: UserOrder[] = [
@@ -429,9 +432,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       nextDeliveryDate: 'Tomorrow, 12:30 PM (Lunch)',
       deliveryType: 'delivery',
       status: 'active',
-      address: '1001 Massachusetts Ave, Cambridge, MA 02138',
+      address: selectedLocation.fullAddress,
       spiceLevel: 'Medium Spice',
-      breadType: '2 Whole Wheat Rotis'
+      breadType: '2 Whole Wheat Rotis',
+      locationSlug: selectedLocation.slug,
+      locationName: selectedLocation.name,
+      locationAddress: selectedLocation.fullAddress
     };
     setSubscription(newSub);
   };
