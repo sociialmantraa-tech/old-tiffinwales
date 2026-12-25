@@ -59,25 +59,58 @@ export const ChelmsfordStorefront: React.FC<ChelmsfordStorefrontProps> = ({ prod
   }, []);
 
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
-      const catNames = p.categories.map((c) => cleanText(c).toLowerCase());
-      let catMatch = true;
-      if (selectedCategory !== 'All Items') {
-        catMatch = catNames.some((c) => c === selectedCategory.toLowerCase());
-      }
+    const order = [
+      'jb-daily-tiffin',
+      'jb-weekly-5-tiffins',
+      'jb-4-butter-vada-pav',
+      'jb-4-dabeli',
+      'jb-bhaji-pav',
+      'jb-chole-bhature',
+      'jb-bombay-veg-sandwich',
+      'jb-masala-toast-sandwich',
+      'jb-veg-cheese-grill-sandwich',
+      'jb-aloo-matar-cheese-grill',
+      'jb-paneer-tikka-grill-sandwich',
+      'jb-chocolate-cheese-grill',
+      'jb-masala-chaas',
+      'jb-sweet-lassi',
+      'jb-mango-lassi',
+      'jb-soft-drinks',
+      'jb-bottled-water',
+      'jb-extra-butter-naan',
+      'jb-vada-pav',
+      'jb-cheese-vada-pav',
+      'jb-dabeli',
+      'jb-gulab-jamun',
+    ];
+    return [...products]
+      .sort((a, b) => {
+        const ia = order.indexOf(a.slug);
+        const ib = order.indexOf(b.slug);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.id - b.id;
+      })
+      .filter((p) => {
+        const catNames = p.categories.map((c) => cleanText(c).toLowerCase());
+        let catMatch = true;
+        if (selectedCategory !== 'All Items') {
+          catMatch = catNames.some((c) => c === selectedCategory.toLowerCase());
+        }
 
-      let searchMatch = true;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        searchMatch =
-          p.name.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          p.shortDescription.toLowerCase().includes(q) ||
-          catNames.some((c) => c.includes(q));
-      }
+        let searchMatch = true;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim();
+          searchMatch =
+            p.name.toLowerCase().includes(q) ||
+            p.description.toLowerCase().includes(q) ||
+            p.shortDescription.toLowerCase().includes(q) ||
+            catNames.some((c) => c.includes(q));
+        }
 
-      return catMatch && searchMatch;
-    });
+        return catMatch && searchMatch;
+      });
   }, [products, selectedCategory, searchQuery]);
 
   const handleQuickAdd = (product: Product) => {

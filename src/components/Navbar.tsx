@@ -104,7 +104,7 @@ export const Navbar = () => {
       icon: Sparkles,
       children: orderExtrasChildren
     },
-    { name: 'WEEKLY MENU', href: '/#weekly-menu', icon: CalendarDays },
+    ...(!isChelmsford ? [{ name: 'WEEKLY MENU', href: '/#weekly-menu', icon: CalendarDays }] : []),
     { name: 'ABOUT US', href: '/about', icon: Info },
     { 
       name: 'ACCOUNT', 

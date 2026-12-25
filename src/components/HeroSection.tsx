@@ -67,9 +67,15 @@ export const HeroSection = () => {
                 <span>Order Now</span>
                 <ArrowRight size={16} />
               </Link>
-              <Link href="/#weekly-menu" className={styles.heroBtnSecondary}>
-                <span>Explore Weekly Menu</span>
-              </Link>
+              {isChelmsford ? (
+                <Link href="/menu" className={styles.heroBtnSecondary}>
+                  <span>Snacks &amp; Add-Ons</span>
+                </Link>
+              ) : (
+                <Link href="/#weekly-menu" className={styles.heroBtnSecondary}>
+                  <span>Explore Weekly Menu</span>
+                </Link>
+              )}
             </div>
 
             {/* Authentic Live Site Trust Badge */}
