@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
+import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './WhatsAppButton.module.css';
 
 export const OfficialWhatsAppIcon = ({ size = 26, className }: { size?: number; className?: string }) => (
@@ -18,8 +20,15 @@ export const OfficialWhatsAppIcon = ({ size = 26, className }: { size?: number; 
 );
 
 export const WhatsAppButton = () => {
-  const phoneNumber = '16175550199';
-  const defaultMessage = encodeURIComponent('Hi Tiffin Wales! I have a question about your daily tiffin plans & delivery in Cambridge/Boston.');
+  const { selectedLocationSlug } = useCart();
+  const siteConfig = useSiteConfig();
+  const phoneNumber = (siteConfig.branding.whatsappNumber || '19783288409').replace(/\D/g, '') || '19783288409';
+  const isChelmsford = selectedLocationSlug === 'chelmsford';
+  const defaultMessage = encodeURIComponent(
+    isChelmsford
+      ? 'Hi Tiffin Wales! I have a question about your Pure Veg Tiffins & menu in Chelmsford, MA.'
+      : 'Hi Tiffin Wales! I have a question about your daily tiffin plans & delivery in Cambridge/Boston.'
+  );
 
   return (
     <div className={styles.container}>
@@ -29,6 +38,7 @@ export const WhatsAppButton = () => {
         rel="noopener noreferrer"
         className={styles.floatBtn}
         aria-label="Chat with Tiffin Wales on WhatsApp"
+        title="Chat with Tiffin Wales on WhatsApp"
       >
         <OfficialWhatsAppIcon size={28} className={styles.waIcon} />
         <span className={styles.pulseRing}></span>

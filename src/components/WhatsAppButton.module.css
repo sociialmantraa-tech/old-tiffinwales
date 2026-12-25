@@ -1,8 +1,8 @@
 .container {
   position: fixed;
   bottom: 24px;
-  left: 24px;
-  z-index: 999;
+  right: 24px;
+  z-index: 1000;
 }
 
 .floatBtn {
@@ -47,7 +47,7 @@
 .tooltipBox {
   position: absolute;
   bottom: 70px;
-  left: 0;
+  right: 0;
   width: 280px;
   background: #ffffff;
   border: 1.5px solid var(--tw-border);
@@ -119,23 +119,23 @@
 
 @media (max-width: 768px) {
   .container {
-    bottom: 74px;
-    left: 14px;
+    bottom: 80px;
+    right: 16px;
   }
 
   .floatBtn {
-    width: 48px;
-    height: 48px;
+    width: 52px;
+    height: 52px;
   }
 
   .waIcon {
-    width: 24px;
-    height: 24px;
+    width: 25px;
+    height: 25px;
   }
 
   .tooltipBox {
-    bottom: 58px;
-    left: 0;
+    bottom: 60px;
+    right: 0;
     width: calc(100vw - 32px);
     max-width: 320px;
   }

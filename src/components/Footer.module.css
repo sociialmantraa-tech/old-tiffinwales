@@ -115,6 +115,7 @@
 
 .socialRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 2px;
 }
@@ -155,6 +156,19 @@
 .facebookBtn:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 22px rgba(24, 119, 242, 0.55);
+  filter: brightness(1.1);
+  color: #ffffff;
+}
+
+.whatsappBtn {
+  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 14px rgba(37, 211, 102, 0.35);
+}
+
+.whatsappBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(37, 211, 102, 0.55);
   filter: brightness(1.1);
   color: #ffffff;
 }

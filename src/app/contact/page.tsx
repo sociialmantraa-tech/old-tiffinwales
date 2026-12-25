@@ -3,9 +3,12 @@
 import React, { useState } from 'react';
 import { MapPin, Phone, Mail, Clock, MessageCircle, Send, CheckCircle2 } from 'lucide-react';
 import { OfficialWhatsAppIcon } from '@/components/WhatsAppButton';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './contact.module.css';
 
 export default function ContactPage() {
+  const siteConfig = useSiteConfig();
+  const whatsappNumber = (siteConfig.branding.whatsappNumber || '19783288409').replace(/\D/g, '') || '19783288409';
   const [formSent, setFormSent] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -176,7 +179,7 @@ export default function ContactPage() {
                 Need to adjust today&apos;s meal, customize ingredients, or check delivery status? Message our Cambridge kitchen on WhatsApp!
               </p>
               <a
-                href="https://wa.me/16175550199"
+                href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent('Hi Tiffin Wales! I have a question about your tiffin plans & menu.')}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.waBtn}
