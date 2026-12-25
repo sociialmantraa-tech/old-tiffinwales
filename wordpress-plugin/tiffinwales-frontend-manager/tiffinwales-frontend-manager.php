@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Tiffin Wales Frontend Manager
  * Plugin URI: https://tiffinwales.com
- * Description: Safe, visual no-code editor to manage your entire Tiffin Wales Next.js website (Locations, Hero, Weekly Menu, Extra Delights, Service Areas, Delivery & Footer) with WordPress Media Picker, 5-version Undo History, and Instant Live Sync.
- * Version: 1.0.0
+ * Description: Store-by-store visual editor for the Tiffin Wales Next.js website (Cambridge & Boston, Chelmsford MA, Global Settings) PLUS automatic WooCommerce Multi-Location Order Tracking (Orders table column, kitchen filter, order emails, and admin banner).
+ * Version: 1.1.0
  * Author: Tiffin Wales
  * License: GPL v2 or later
  */
@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('TW_FM_VERSION', '1.0.0');
+define('TW_FM_VERSION', '1.1.0');
 define('TW_FM_OPTION_KEY', 'tw_frontend_site_config');
 define('TW_FM_HISTORY_KEY', 'tw_frontend_site_config_history');
 define('TW_FM_SYNC_KEY', 'tw_frontend_sync_settings');
@@ -20,6 +20,7 @@ define('TW_FM_SYNC_KEY', 'tw_frontend_sync_settings');
 class TiffinWales_Frontend_Manager {
 
     public function __construct() {
+        // Admin UI & Form Actions
         add_action('admin_menu', [$this, 'register_admin_menu']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         add_action('admin_post_tw_fm_save', [$this, 'handle_save']);
@@ -27,7 +28,464 @@ class TiffinWales_Frontend_Manager {
         add_action('admin_post_tw_fm_reset', [$this, 'handle_reset']);
         add_action('admin_post_tw_fm_sync', [$this, 'handle_manual_sync']);
         add_action('rest_api_init', [$this, 'register_rest_routes']);
+
+        // ============================================================
+        // WOOCOMMERCE MULTI-LOCATION ORDER TRACKING (Classic + HPOS)
+        // ============================================================
+        // 1. Orders List Column (Classic CPT)
+        add_filter('manage_edit-shop_order_columns', [$this, 'add_order_kitchen_column'], 20);
+        add_action('manage_shop_order_posts_custom_column', [$this, 'render_order_kitchen_column_classic'], 20, 2);
+        // 1b. Orders List Column (HPOS / wc-orders)
+        add_filter('manage_woocommerce_page_wc-orders_columns', [$this, 'add_order_kitchen_column'], 20);
+        add_action('manage_woocommerce_page_wc-orders_custom_column', [$this, 'render_order_kitchen_column_hpos'], 20, 2);
+
+        // 2. Orders List Filter Dropdown (Classic CPT)
+        add_action('restrict_manage_posts', [$this, 'render_order_kitchen_filter_classic'], 20);
+        add_action('pre_get_posts', [$this, 'apply_order_kitchen_filter_classic'], 20);
+        // 2b. Orders List Filter Dropdown (HPOS / wc-orders)
+        add_action('woocommerce_order_list_table_restrict_manage_orders', [$this, 'render_order_kitchen_filter_hpos'], 20);
+        add_filter('woocommerce_order_list_table_prepare_items_query_args', [$this, 'apply_order_kitchen_filter_hpos'], 20);
+
+        // 3. Admin Order Edit Page Banner + Manual Override Save
+        add_action('woocommerce_admin_order_data_after_order_details', [$this, 'render_admin_order_kitchen_box'], 10, 1);
+        add_action('woocommerce_process_shop_order_meta', [$this, 'save_admin_order_kitchen_meta'], 20, 2);
+
+        // 4. WooCommerce Order Emails + Subject Prefix + Customer Thank You Page
+        add_filter('woocommerce_email_subject_new_order', [$this, 'prefix_new_order_email_subject'], 20, 2);
+        add_action('woocommerce_email_before_order_table', [$this, 'render_email_kitchen_banner'], 5, 4);
+        add_action('woocommerce_thankyou', [$this, 'render_thankyou_kitchen_banner'], 5, 1);
+
+        // 5. Auto-tag orders created directly on WordPress checkout too
+        add_action('woocommerce_checkout_create_order', [$this, 'auto_tag_direct_wc_order'], 20, 1);
+
+        // 6. Lightweight CSS for WooCommerce Orders admin screen
+        add_action('admin_head', [$this, 'render_wc_orders_inline_css']);
     }
+
+    // =========================================================================
+    // WOOCOMMERCE ORDER LOCATION HELPERS & HOOKS
+    // =========================================================================
+
+    /**
+     * Reliably detect which kitchen an order belongs to (works for Next.js orders,
+     * direct WordPress orders, and older historical orders).
+     */
+    public static function detect_order_kitchen($order) {
+        if (is_numeric($order) && function_exists('wc_get_order')) {
+            $order = wc_get_order($order);
+        }
+        if (!$order || !is_object($order)) {
+            return [
+                'slug' => 'cambridge',
+                'name' => 'Cambridge & Boston',
+                'address' => '1001 Massachusetts Ave, Cambridge, MA 02138',
+                'mode' => '',
+                'distance' => '',
+            ];
+        }
+
+        $slug = strtolower(trim((string) $order->get_meta('_tw_kitchen_slug')));
+        $name = trim((string) $order->get_meta('_tw_kitchen_name'));
+        $address = trim((string) $order->get_meta('_tw_kitchen_address'));
+        $mode = trim((string) $order->get_meta('_tw_delivery_mode'));
+        $distance = trim((string) $order->get_meta('_tw_distance_miles'));
+
+        // Fallback 1: Inspect line items (meta, product slug, or product category)
+        if ($slug !== 'cambridge' && $slug !== 'chelmsford') {
+            foreach ($order->get_items() as $item) {
+                $item_kitchen = strtolower((string) $item->get_meta('Kitchen Location'));
+                if (strpos($item_kitchen, 'chelmsford') !== false) {
+                    $slug = 'chelmsford';
+                    break;
+                }
+                if (strpos($item_kitchen, 'cambridge') !== false) {
+                    $slug = 'cambridge';
+                    break;
+                }
+                $product_id = method_exists($item, 'get_product_id') ? $item->get_product_id() : 0;
+                if ($product_id) {
+                    $post_slug = get_post_field('post_name', $product_id);
+                    if (is_string($post_slug) && strpos($post_slug, 'jb-') === 0) {
+                        $slug = 'chelmsford';
+                        break;
+                    }
+                    if (function_exists('has_term')) {
+                        if (has_term('location-chelmsford', 'product_cat', $product_id)) {
+                            $slug = 'chelmsford';
+                            break;
+                        }
+                        if (has_term('location-cambridge', 'product_cat', $product_id)) {
+                            $slug = 'cambridge';
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Fallback 2: Customer note or shipping method title
+        if ($slug !== 'cambridge' && $slug !== 'chelmsford') {
+            $note = strtolower((string) $order->get_customer_note());
+            $ship_title = strtolower((string) $order->get_shipping_method());
+            if (strpos($note, 'chelmsford') !== false || strpos($ship_title, 'chelmsford') !== false || strpos($note, 'drum hill') !== false) {
+                $slug = 'chelmsford';
+            } else {
+                $slug = 'cambridge';
+            }
+        }
+
+        // Resolve canonical name & address from saved plugin config
+        $config = self::get_config();
+        $loc_match = null;
+        foreach ($config['locations'] as $loc) {
+            if (($loc['slug'] ?? '') === $slug) {
+                $loc_match = $loc;
+                break;
+            }
+        }
+
+        if ($name === '') {
+            $name = $loc_match ? $loc_match['name'] : ($slug === 'chelmsford' ? 'Chelmsford, MA' : 'Cambridge & Boston');
+        }
+        if ($address === '') {
+            $address = $loc_match ? $loc_match['fullAddress'] : ($slug === 'chelmsford' ? '90 Drum Hill Rd, Chelmsford, MA 01824' : '1001 Massachusetts Ave, Cambridge, MA 02138');
+        }
+        if ($mode === '') {
+            $ship_title = strtolower((string) $order->get_shipping_method());
+            if (strpos($ship_title, 'pick-up') !== false || strpos($ship_title, 'pickup') !== false) {
+                $mode = 'pickup';
+            } elseif ($ship_title !== '') {
+                $mode = 'delivery';
+            }
+        }
+
+        return [
+            'slug' => $slug,
+            'name' => $name,
+            'address' => $address,
+            'mode' => $mode,
+            'distance' => $distance,
+        ];
+    }
+
+    public function auto_tag_direct_wc_order($order) {
+        if (!$order || !is_object($order)) return;
+        if ($order->get_meta('_tw_kitchen_slug')) return;
+        $info = self::detect_order_kitchen($order);
+        $order->update_meta_data('_tw_kitchen_slug', $info['slug']);
+        $order->update_meta_data('_tw_kitchen_name', $info['name']);
+        $order->update_meta_data('_tw_kitchen_address', $info['address']);
+    }
+
+    public function add_order_kitchen_column($columns) {
+        $new_cols = [];
+        $inserted = false;
+        foreach ($columns as $key => $label) {
+            $new_cols[$key] = $label;
+            if ($key === 'order_number') {
+                $new_cols['tw_kitchen_location'] = '📍 Kitchen Location';
+                $inserted = true;
+            }
+        }
+        if (!$inserted) {
+            $new_cols['tw_kitchen_location'] = '📍 Kitchen Location';
+        }
+        return $new_cols;
+    }
+
+    private function output_kitchen_badge_html($order) {
+        $info = self::detect_order_kitchen($order);
+        $is_chelmsford = ($info['slug'] === 'chelmsford');
+        $badge_class = $is_chelmsford ? 'tw-ord-badge tw-ord-chelmsford' : 'tw-ord-badge tw-ord-cambridge';
+        $mode_label = '';
+        if ($info['mode'] === 'pickup') {
+            $mode_label = '🏪 Pickup';
+        } elseif ($info['mode'] === 'delivery') {
+            $mode_label = '🚚 Delivery' . ($info['distance'] !== '' ? ' (' . esc_html($info['distance']) . ' mi)' : '');
+        }
+        echo '<span class="' . esc_attr($badge_class) . '">';
+        echo '<span class="tw-ord-dot"></span>';
+        echo esc_html($info['name']);
+        echo '</span>';
+        if ($mode_label !== '') {
+            echo '<div class="tw-ord-mode">' . esc_html($mode_label) . '</div>';
+        }
+    }
+
+    public function render_order_kitchen_column_classic($column, $post_id) {
+        if ($column !== 'tw_kitchen_location') return;
+        $this->output_kitchen_badge_html($post_id);
+    }
+
+    public function render_order_kitchen_column_hpos($column, $order) {
+        if ($column !== 'tw_kitchen_location') return;
+        $this->output_kitchen_badge_html($order);
+    }
+
+    private function output_kitchen_filter_dropdown() {
+        $selected = isset($_GET['tw_kitchen_filter']) ? sanitize_key($_GET['tw_kitchen_filter']) : '';
+        ?>
+        <select name="tw_kitchen_filter" id="tw_kitchen_filter" style="margin-right:6px;">
+            <option value="">All Kitchen Locations</option>
+            <option value="cambridge" <?php selected($selected, 'cambridge'); ?>>🟠 Cambridge &amp; Boston</option>
+            <option value="chelmsford" <?php selected($selected, 'chelmsford'); ?>>🟢 Chelmsford, MA (Pure Veg)</option>
+        </select>
+        <?php
+    }
+
+    public function render_order_kitchen_filter_classic($post_type) {
+        if ($post_type !== 'shop_order') return;
+        $this->output_kitchen_filter_dropdown();
+    }
+
+    public function render_order_kitchen_filter_hpos($order_type) {
+        if ($order_type !== 'shop_order') return;
+        $this->output_kitchen_filter_dropdown();
+    }
+
+    public function apply_order_kitchen_filter_classic($query) {
+        if (!is_admin() || !$query->is_main_query()) return;
+        if ($query->get('post_type') !== 'shop_order') return;
+        $filter = isset($_GET['tw_kitchen_filter']) ? sanitize_key($_GET['tw_kitchen_filter']) : '';
+        if ($filter !== 'cambridge' && $filter !== 'chelmsford') return;
+
+        $meta_query = (array) $query->get('meta_query');
+        if ($filter === 'chelmsford') {
+            $meta_query[] = [
+                'key' => '_tw_kitchen_slug',
+                'value' => 'chelmsford',
+                'compare' => '=',
+            ];
+        } else {
+            $meta_query[] = [
+                'relation' => 'OR',
+                [
+                    'key' => '_tw_kitchen_slug',
+                    'value' => 'cambridge',
+                    'compare' => '=',
+                ],
+                [
+                    'key' => '_tw_kitchen_slug',
+                    'compare' => 'NOT EXISTS',
+                ],
+            ];
+        }
+        $query->set('meta_query', $meta_query);
+    }
+
+    public function apply_order_kitchen_filter_hpos($args) {
+        $filter = isset($_GET['tw_kitchen_filter']) ? sanitize_key($_GET['tw_kitchen_filter']) : '';
+        if ($filter !== 'cambridge' && $filter !== 'chelmsford') return $args;
+
+        if (!isset($args['meta_query']) || !is_array($args['meta_query'])) {
+            $args['meta_query'] = [];
+        }
+        if ($filter === 'chelmsford') {
+            $args['meta_query'][] = [
+                'key' => '_tw_kitchen_slug',
+                'value' => 'chelmsford',
+                'compare' => '=',
+            ];
+        } else {
+            $args['meta_query'][] = [
+                'relation' => 'OR',
+                [
+                    'key' => '_tw_kitchen_slug',
+                    'value' => 'cambridge',
+                    'compare' => '=',
+                ],
+                [
+                    'key' => '_tw_kitchen_slug',
+                    'compare' => 'NOT EXISTS',
+                ],
+            ];
+        }
+        return $args;
+    }
+
+    public function render_admin_order_kitchen_box($order) {
+        $info = self::detect_order_kitchen($order);
+        $is_chelmsford = ($info['slug'] === 'chelmsford');
+        $bg = $is_chelmsford ? '#ecfdf5' : '#fff7ed';
+        $border = $is_chelmsford ? '#10b981' : '#ff6413';
+        $color = $is_chelmsford ? '#065f46' : '#9a3412';
+        ?>
+        <div class="form-field form-field-wide" style="margin-top:16px;padding:14px 16px;border-radius:10px;background:<?php echo esc_attr($bg); ?>;border:2px solid <?php echo esc_attr($border); ?>;">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:<?php echo esc_attr($color); ?>;margin-bottom:4px;">
+                📍 Order Kitchen Location
+            </div>
+            <div style="font-size:16px;font-weight:900;color:#111827;margin-bottom:4px;">
+                <?php echo esc_html($info['name']); ?>
+            </div>
+            <div style="font-size:12.5px;color:#374151;margin-bottom:8px;">
+                <?php echo esc_html($info['address']); ?>
+                <?php if ($info['mode'] === 'pickup'): ?>
+                    &nbsp;•&nbsp;<strong>Store Pick-up (FREE)</strong>
+                <?php elseif ($info['mode'] === 'delivery'): ?>
+                    &nbsp;•&nbsp;<strong>Doorstep Delivery<?php echo $info['distance'] !== '' ? ' (' . esc_html($info['distance']) . ' mi)' : ''; ?></strong>
+                <?php endif; ?>
+            </div>
+            <label for="tw_order_kitchen_override" style="font-size:11.5px;font-weight:700;color:#4b5563;display:block;margin-bottom:4px;">
+                Change Kitchen Assignment (optional):
+            </label>
+            <select name="tw_order_kitchen_override" id="tw_order_kitchen_override" style="width:100%;max-width:260px;">
+                <option value="cambridge" <?php selected($info['slug'], 'cambridge'); ?>>Cambridge &amp; Boston (1001 Massachusetts Ave)</option>
+                <option value="chelmsford" <?php selected($info['slug'], 'chelmsford'); ?>>Chelmsford, MA (90 Drum Hill Rd)</option>
+            </select>
+        </div>
+        <?php
+    }
+
+    public function save_admin_order_kitchen_meta($order_id, $order = null) {
+        if (!isset($_POST['tw_order_kitchen_override'])) return;
+        $slug = sanitize_key($_POST['tw_order_kitchen_override']);
+        if ($slug !== 'cambridge' && $slug !== 'chelmsford') return;
+
+        if (!$order && function_exists('wc_get_order')) {
+            $order = wc_get_order($order_id);
+        }
+        if (!$order || !is_object($order)) return;
+
+        $config = self::get_config();
+        $name = $slug === 'chelmsford' ? 'Chelmsford, MA' : 'Cambridge & Boston';
+        $address = $slug === 'chelmsford' ? '90 Drum Hill Rd, Chelmsford, MA 01824' : '1001 Massachusetts Ave, Cambridge, MA 02138';
+        foreach ($config['locations'] as $loc) {
+            if (($loc['slug'] ?? '') === $slug) {
+                $name = $loc['name'];
+                $address = $loc['fullAddress'];
+                break;
+            }
+        }
+
+        $order->update_meta_data('_tw_kitchen_slug', $slug);
+        $order->update_meta_data('_tw_kitchen_name', $name);
+        $order->update_meta_data('_tw_kitchen_address', $address);
+        $order->save();
+    }
+
+    public function prefix_new_order_email_subject($subject, $order) {
+        if (!$order || !is_object($order)) return $subject;
+        $info = self::detect_order_kitchen($order);
+        $tag = '[' . $info['name'] . ']';
+        if (strpos($subject, $tag) === false) {
+            return $tag . ' ' . $subject;
+        }
+        return $subject;
+    }
+
+    public function render_email_kitchen_banner($order, $sent_to_admin, $plain_text, $email) {
+        if (!$order || !is_object($order)) return;
+        $info = self::detect_order_kitchen($order);
+        $mode_text = $info['mode'] === 'pickup'
+            ? 'Store Pick-up (FREE)'
+            : ($info['mode'] === 'delivery' ? 'Doorstep Delivery' . ($info['distance'] !== '' ? ' (' . $info['distance'] . ' mi)' : '') : '');
+
+        if ($plain_text) {
+            echo "\n========================================\n";
+            echo "KITCHEN LOCATION: " . strtoupper($info['name']) . "\n";
+            echo "Kitchen Address: " . $info['address'] . "\n";
+            if ($mode_text !== '') {
+                echo "Fulfillment: " . $mode_text . "\n";
+            }
+            echo "========================================\n\n";
+            return;
+        }
+
+        $is_chelmsford = ($info['slug'] === 'chelmsford');
+        $bg = $is_chelmsford ? '#ecfdf5' : '#fff7ed';
+        $border = $is_chelmsford ? '#10b981' : '#ff6413';
+        $accent = $is_chelmsford ? '#065f46' : '#c2410c';
+        ?>
+        <div style="margin:0 0 20px 0;padding:14px 18px;border-radius:10px;background:<?php echo esc_attr($bg); ?>;border:2px solid <?php echo esc_attr($border); ?>;font-family:Arial,sans-serif;">
+            <div style="font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:0.8px;color:<?php echo esc_attr($accent); ?>;margin-bottom:4px;">
+                📍 KITCHEN LOCATION
+            </div>
+            <div style="font-size:18px;font-weight:bold;color:#111827;margin-bottom:4px;">
+                <?php echo esc_html($info['name']); ?>
+            </div>
+            <div style="font-size:13px;color:#374151;">
+                <?php echo esc_html($info['address']); ?>
+                <?php if ($mode_text !== ''): ?>
+                    &nbsp;|&nbsp;<strong><?php echo esc_html($mode_text); ?></strong>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    public function render_thankyou_kitchen_banner($order_id) {
+        if (!$order_id || !function_exists('wc_get_order')) return;
+        $order = wc_get_order($order_id);
+        if (!$order) return;
+        $info = self::detect_order_kitchen($order);
+        $is_chelmsford = ($info['slug'] === 'chelmsford');
+        $bg = $is_chelmsford ? '#ecfdf5' : '#fff7ed';
+        $border = $is_chelmsford ? '#10b981' : '#ff6413';
+        $accent = $is_chelmsford ? '#065f46' : '#c2410c';
+        ?>
+        <div style="margin:0 0 20px 0;padding:16px 20px;border-radius:12px;background:<?php echo esc_attr($bg); ?>;border:2px solid <?php echo esc_attr($border); ?>;">
+            <strong style="display:block;font-size:12px;text-transform:uppercase;letter-spacing:0.6px;color:<?php echo esc_attr($accent); ?>;">
+                📍 Fulfilled By Kitchen Location
+            </strong>
+            <div style="font-size:18px;font-weight:800;color:#111827;margin:4px 0 2px;">
+                <?php echo esc_html($info['name']); ?>
+            </div>
+            <div style="font-size:14px;color:#374151;">
+                <?php echo esc_html($info['address']); ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    public function render_wc_orders_inline_css() {
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen) return;
+        if (!in_array($screen->id, ['edit-shop_order', 'woocommerce_page_wc-orders'], true)) return;
+        ?>
+        <style>
+            .column-tw_kitchen_location { width: 175px; }
+            .tw-ord-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 700;
+                line-height: 1.2;
+                white-space: nowrap;
+            }
+            .tw-ord-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                display: inline-block;
+            }
+            .tw-ord-cambridge {
+                background: #fff7ed;
+                color: #c2410c;
+                border: 1px solid #fdba74;
+            }
+            .tw-ord-cambridge .tw-ord-dot { background: #ff6413; }
+            .tw-ord-chelmsford {
+                background: #ecfdf5;
+                color: #065f46;
+                border: 1px solid #6ee7b7;
+            }
+            .tw-ord-chelmsford .tw-ord-dot { background: #10b981; }
+            .tw-ord-mode {
+                font-size: 11px;
+                color: #6b7280;
+                margin-top: 3px;
+                padding-left: 2px;
+            }
+        </style>
+        <?php
+    }
+
+    // =========================================================================
+    // DEFAULT SITE CONFIG & CRUD
+    // =========================================================================
 
     /**
      * Verified default configuration matching the live Tiffin Wales Next.js frontend.
@@ -104,7 +562,7 @@ class TiffinWales_Frontend_Manager {
                     'primaryBtnText' => 'Order Now',
                     'primaryBtnLink' => '/tiffin',
                     'secondaryBtnText' => 'Explore Weekly Menu',
-                    'secondaryBtnLink' => '/#weekly-menu',
+                    'secondaryBtnLink' => '/home#weekly-menu',
                     'heroImage' => '/hero-food-authentic.webp',
                 ],
                 'chelmsford' => [
@@ -457,8 +915,9 @@ class TiffinWales_Frontend_Manager {
             $sync_status = $res['ok'] ? 'saved_synced' : 'saved_sync_warn';
         }
 
-        $active_tab = sanitize_key($_POST['active_tab'] ?? 'locations');
-        wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=' . $sync_status . '&tab=' . $active_tab));
+        $active_store = sanitize_key($_POST['active_store'] ?? 'cambridge');
+        $active_sub = sanitize_key($_POST['active_sub'] ?? 'info');
+        wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=' . $sync_status . '&store=' . $active_store . '&sub=' . $active_sub));
         exit;
     }
 
@@ -472,10 +931,10 @@ class TiffinWales_Frontend_Manager {
         if (is_array($history) && isset($history[$idx]['config'])) {
             update_option(TW_FM_OPTION_KEY, $history[$idx]['config']);
             $this->trigger_live_sync();
-            wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=restored'));
+            wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=restored&store=global&sub=safety'));
             exit;
         }
-        wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=no_history'));
+        wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=no_history&store=global&sub=safety'));
         exit;
     }
 
@@ -487,7 +946,7 @@ class TiffinWales_Frontend_Manager {
         delete_option(TW_FM_OPTION_KEY);
         $this->trigger_live_sync();
 
-        wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=reset_ok'));
+        wp_redirect(admin_url('admin.php?page=tw-frontend-manager&tw_msg=reset_ok&store=global&sub=safety'));
         exit;
     }
 
@@ -521,23 +980,283 @@ class TiffinWales_Frontend_Manager {
         <?php
     }
 
+    /**
+     * Render complete store editor block for one specific location (Cambridge or Chelmsford).
+     */
+    private function render_store_editor($store_slug, $loc_idx, $config, $sync, $days) {
+        $loc = $config['locations'][$loc_idx];
+        $hero = $config['hero'][$store_slug];
+        $extras = $config['extraDelights'][$store_slug];
+        $areas = $config['serviceAreas'][$store_slug];
+        $is_cambridge = ($store_slug === 'cambridge');
+        $bio_key = $is_cambridge ? 'cambridgeBio' : 'chelmsfordBio';
+        $orders_url = admin_url('edit.php?post_type=shop_order&tw_kitchen_filter=' . $store_slug);
+        if (class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()) {
+            $orders_url = admin_url('admin.php?page=wc-orders&tw_kitchen_filter=' . $store_slug);
+        }
+        $products_url = admin_url('edit.php?post_type=product&product_cat=location-' . $store_slug);
+        ?>
+        <!-- Store Context Banner -->
+        <div class="tw-store-banner <?php echo $is_cambridge ? 'tw-banner-cambridge' : 'tw-banner-chelmsford'; ?>">
+            <div>
+                <span class="tw-store-kicker"><?php echo $is_cambridge ? '🟠 STORE 1 • FLAGSHIP KITCHEN' : '🟢 STORE 2 • 100% PURE VEG KITCHEN'; ?></span>
+                <h2><?php echo esc_html($loc['name']); ?></h2>
+                <p><?php echo esc_html($loc['fullAddress']); ?> &nbsp;•&nbsp; <?php echo esc_html($loc['hours']); ?><?php echo !empty($loc['closedNote']) ? ' (' . esc_html($loc['closedNote']) . ')' : ''; ?></p>
+            </div>
+            <div class="tw-store-quicklinks">
+                <a href="<?php echo esc_url($orders_url); ?>" class="button button-secondary">📦 View <?php echo esc_html($loc['shortName']); ?> Orders</a>
+                <a href="<?php echo esc_url($products_url); ?>" class="button button-secondary">🍛 Edit <?php echo esc_html($loc['shortName']); ?> Products</a>
+            </div>
+        </div>
+
+        <!-- Store Sub-Navigation -->
+        <div class="tw-subtabs" data-store-subtabs="<?php echo esc_attr($store_slug); ?>">
+            <button type="button" class="tw-subtab active" data-sub="info">📍 Store Info &amp; Hours</button>
+            <button type="button" class="tw-subtab" data-sub="hero">🏠 Hero Banner</button>
+            <?php if ($is_cambridge): ?>
+                <button type="button" class="tw-subtab" data-sub="weekly">📅 Weekly Menu</button>
+            <?php endif; ?>
+            <button type="button" class="tw-subtab" data-sub="extras">✨ <?php echo $is_cambridge ? 'Extra Delights' : 'Street Food & Add-Ons'; ?></button>
+            <button type="button" class="tw-subtab" data-sub="areas">🗺️ Service Areas</button>
+        </div>
+
+        <!-- SUB 1: STORE INFO & HOURS -->
+        <div class="tw-subpanel active" data-store-panel="<?php echo esc_attr($store_slug); ?>" data-subpanel="info">
+            <div class="tw-card">
+                <h2>📍 <?php echo esc_html($loc['name']); ?> — Store Details, Hours &amp; Card Image</h2>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Kitchen Name</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][name]" value="<?php echo esc_attr($loc['name']); ?>" class="tw-input" required />
+                    </div>
+                    <div class="tw-field">
+                        <label>Short Label (Header / Buttons)</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][shortName]" value="<?php echo esc_attr($loc['shortName']); ?>" class="tw-input" required />
+                    </div>
+                </div>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Top Badge</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][badge]" value="<?php echo esc_attr($loc['badge']); ?>" class="tw-input" />
+                    </div>
+                    <div class="tw-field">
+                        <label>Cuisine Type</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][cuisine]" value="<?php echo esc_attr($loc['cuisine']); ?>" class="tw-input" />
+                    </div>
+                </div>
+                <div class="tw-field">
+                    <label>Store Description / Tagline (Location Selector Card)</label>
+                    <textarea name="tw[locations][<?php echo $loc_idx; ?>][tagline]" rows="2" class="tw-input"><?php echo esc_textarea($loc['tagline']); ?></textarea>
+                </div>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Street Address</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][address]" value="<?php echo esc_attr($loc['address']); ?>" class="tw-input" required />
+                    </div>
+                    <div class="tw-field">
+                        <label>Store Phone Number</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][phone]" value="<?php echo esc_attr($loc['phone']); ?>" class="tw-input" required />
+                    </div>
+                </div>
+                <div class="tw-row-3">
+                    <div class="tw-field">
+                        <label>City</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][city]" value="<?php echo esc_attr($loc['city']); ?>" class="tw-input" required />
+                    </div>
+                    <div class="tw-field">
+                        <label>State</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][state]" value="<?php echo esc_attr($loc['state']); ?>" class="tw-input" required />
+                    </div>
+                    <div class="tw-field">
+                        <label>Zip Code</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][zip]" value="<?php echo esc_attr($loc['zip']); ?>" class="tw-input" required />
+                    </div>
+                </div>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Opening Hours</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][hours]" value="<?php echo esc_attr($loc['hours']); ?>" class="tw-input" />
+                    </div>
+                    <div class="tw-field">
+                        <label>Closed Day Note (Optional)</label>
+                        <input type="text" name="tw[locations][<?php echo $loc_idx; ?>][closedNote]" value="<?php echo esc_attr($loc['closedNote'] ?? ''); ?>" placeholder="e.g. Closed Wednesdays" class="tw-input" />
+                    </div>
+                </div>
+                <?php $this->render_image_field("tw[locations][$loc_idx][image]", $loc['image'], 'Location Card Banner Image'); ?>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Store Highlights (1 bullet per line)</label>
+                        <textarea name="tw[locations][<?php echo $loc_idx; ?>][highlights_text]" rows="3" class="tw-input"><?php echo esc_textarea(implode("\n", $loc['highlights'])); ?></textarea>
+                    </div>
+                    <div class="tw-field">
+                        <label>Footer Bio (shown when visitor selects <?php echo esc_html($loc['shortName']); ?>)</label>
+                        <textarea name="tw[branding][<?php echo $bio_key; ?>]" rows="3" class="tw-input"><?php echo esc_textarea($config['branding'][$bio_key]); ?></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUB 2: HERO BANNER -->
+        <div class="tw-subpanel" data-store-panel="<?php echo esc_attr($store_slug); ?>" data-subpanel="hero">
+            <div class="tw-card">
+                <h2>🏠 <?php echo esc_html($loc['name']); ?> — Homepage Hero Banner</h2>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Headline Line 1</label>
+                        <input type="text" name="tw[hero][<?php echo $store_slug; ?>][titleLine1]" value="<?php echo esc_attr($hero['titleLine1']); ?>" class="tw-input" required />
+                    </div>
+                    <div class="tw-field">
+                        <label>Highlighted Headline Line 2 (Orange)</label>
+                        <input type="text" name="tw[hero][<?php echo $store_slug; ?>][titleHighlight]" value="<?php echo esc_attr($hero['titleHighlight']); ?>" class="tw-input" required />
+                    </div>
+                </div>
+                <div class="tw-field">
+                    <label>Subtitle</label>
+                    <textarea name="tw[hero][<?php echo $store_slug; ?>][subtitle]" rows="2" class="tw-input"><?php echo esc_textarea($hero['subtitle']); ?></textarea>
+                </div>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Primary Button Text</label>
+                        <input type="text" name="tw[hero][<?php echo $store_slug; ?>][primaryBtnText]" value="<?php echo esc_attr($hero['primaryBtnText']); ?>" class="tw-input" />
+                    </div>
+                    <div class="tw-field">
+                        <label>Primary Button Link</label>
+                        <input type="text" name="tw[hero][<?php echo $store_slug; ?>][primaryBtnLink]" value="<?php echo esc_attr($hero['primaryBtnLink']); ?>" class="tw-input" />
+                    </div>
+                </div>
+                <div class="tw-row-2">
+                    <div class="tw-field">
+                        <label>Secondary Button Text</label>
+                        <input type="text" name="tw[hero][<?php echo $store_slug; ?>][secondaryBtnText]" value="<?php echo esc_attr($hero['secondaryBtnText']); ?>" class="tw-input" />
+                    </div>
+                    <div class="tw-field">
+                        <label>Secondary Button Link</label>
+                        <input type="text" name="tw[hero][<?php echo $store_slug; ?>][secondaryBtnLink]" value="<?php echo esc_attr($hero['secondaryBtnLink']); ?>" class="tw-input" />
+                    </div>
+                </div>
+                <?php $this->render_image_field("tw[hero][$store_slug][heroImage]", $hero['heroImage'], 'Hero Food Banner Image'); ?>
+            </div>
+        </div>
+
+        <?php if ($is_cambridge): ?>
+        <!-- SUB 3 (CAMBRIDGE ONLY): WEEKLY MENU -->
+        <div class="tw-subpanel" data-store-panel="cambridge" data-subpanel="weekly">
+            <div class="tw-card">
+                <h2>📅 Cambridge &amp; Boston — 4-Week Daily Menu Rotation</h2>
+                <p class="tw-help">This weekly menu applies only to Cambridge &amp; Boston (automatically hidden for Chelmsford, MA). Edit any day's dish name safely below.</p>
+                <?php foreach (['veg' => '🥦 Veg Menu', 'nonveg' => '🍗 Non-Veg Menu', 'mix' => '🍽️ Veg & Non-Veg Mix'] as $dietKey => $dietTitle): ?>
+                    <h3 class="tw-subhead"><?php echo esc_html($dietTitle); ?></h3>
+                    <div class="tw-grid-4">
+                        <?php foreach ($config['weeklyMenu'][$dietKey] as $wIdx => $weekObj): ?>
+                            <div class="tw-week-box">
+                                <strong>Week <?php echo intval($weekObj['week']); ?></strong>
+                                <?php for ($dIdx = 0; $dIdx < 7; $dIdx++):
+                                    $dishName = $weekObj['dishes'][$dIdx][0] ?? ''; ?>
+                                    <div class="tw-day-row">
+                                        <span><?php echo esc_html($days[$dIdx]); ?></span>
+                                        <input type="text" name="tw[weeklyMenu][<?php echo $dietKey; ?>][<?php echo $wIdx; ?>][<?php echo $dIdx; ?>]" value="<?php echo esc_attr($dishName); ?>" class="tw-input tw-input-sm" />
+                                    </div>
+                                <?php endfor; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- SUB 4: EXTRA DELIGHTS -->
+        <div class="tw-subpanel" data-store-panel="<?php echo esc_attr($store_slug); ?>" data-subpanel="extras">
+            <div class="tw-card">
+                <h2>✨ <?php echo esc_html($loc['name']); ?> — <?php echo $is_cambridge ? 'Extra Delights (5 Cards)' : 'Street Food & Add-Ons (5 Cards)'; ?></h2>
+                <div class="tw-grid-2">
+                    <?php foreach ($extras as $i => $card): ?>
+                        <div class="tw-subcard">
+                            <div class="tw-row-2">
+                                <div class="tw-field">
+                                    <label>Card Title</label>
+                                    <input type="text" name="tw[extraDelights][<?php echo $store_slug; ?>][<?php echo $i; ?>][title]" value="<?php echo esc_attr($card['title']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>Icon Emoji</label>
+                                    <input type="text" name="tw[extraDelights][<?php echo $store_slug; ?>][<?php echo $i; ?>][icon]" value="<?php echo esc_attr($card['icon']); ?>" class="tw-input" />
+                                </div>
+                            </div>
+                            <div class="tw-field">
+                                <label>Subtitle</label>
+                                <input type="text" name="tw[extraDelights][<?php echo $store_slug; ?>][<?php echo $i; ?>][subtitle]" value="<?php echo esc_attr($card['subtitle']); ?>" class="tw-input" />
+                            </div>
+                            <div class="tw-field">
+                                <label>Link Path</label>
+                                <input type="text" name="tw[extraDelights][<?php echo $store_slug; ?>][<?php echo $i; ?>][link]" value="<?php echo esc_attr($card['link']); ?>" class="tw-input" />
+                            </div>
+                            <?php $this->render_image_field("tw[extraDelights][$store_slug][$i][image]", $card['image'], 'Card Image'); ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUB 5: SERVICE AREAS -->
+        <div class="tw-subpanel" data-store-panel="<?php echo esc_attr($store_slug); ?>" data-subpanel="areas">
+            <div class="tw-card">
+                <h2>🗺️ <?php echo esc_html($loc['name']); ?> — Service Zones &amp; Zip Codes</h2>
+                <div class="tw-grid-2">
+                    <?php foreach ($areas as $i => $zone): ?>
+                        <div class="tw-subcard">
+                            <div class="tw-row-2">
+                                <div class="tw-field">
+                                    <label>Zone Title</label>
+                                    <input type="text" name="tw[serviceAreas][<?php echo $store_slug; ?>][<?php echo $i; ?>][title]" value="<?php echo esc_attr($zone['title']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>Badge Label</label>
+                                    <input type="text" name="tw[serviceAreas][<?php echo $store_slug; ?>][<?php echo $i; ?>][badge]" value="<?php echo esc_attr($zone['badge']); ?>" class="tw-input" />
+                                </div>
+                            </div>
+                            <div class="tw-field">
+                                <label>Neighborhoods</label>
+                                <input type="text" name="tw[serviceAreas][<?php echo $store_slug; ?>][<?php echo $i; ?>][neighborhoods]" value="<?php echo esc_attr($zone['neighborhoods']); ?>" class="tw-input" />
+                            </div>
+                            <div class="tw-field">
+                                <label>Zip Codes</label>
+                                <input type="text" name="tw[serviceAreas][<?php echo $store_slug; ?>][<?php echo $i; ?>][zips]" value="<?php echo esc_attr($zone['zips']); ?>" class="tw-input" />
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+        <?php
+    }
+
     public function render_admin_page() {
         if (!current_user_can('manage_options')) return;
 
         $config = self::get_config();
         $sync = self::get_sync_settings();
         $history = get_option(TW_FM_HISTORY_KEY, []);
-        $active_tab = sanitize_key($_GET['tab'] ?? 'locations');
+        $active_store = sanitize_key($_GET['store'] ?? 'cambridge');
+        if (!in_array($active_store, ['cambridge', 'chelmsford', 'global'], true)) {
+            $active_store = 'cambridge';
+        }
+        $active_sub = sanitize_key($_GET['sub'] ?? 'info');
         $msg = sanitize_key($_GET['tw_msg'] ?? '');
         $days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+        $all_orders_url = admin_url('edit.php?post_type=shop_order');
+        if (class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()) {
+            $all_orders_url = admin_url('admin.php?page=wc-orders');
+        }
         ?>
         <div class="wrap tw-fm-wrap">
             <div class="tw-fm-header">
                 <div>
-                    <h1>🍱 Tiffin Wales — Safe Frontend Editor</h1>
-                    <p>Edit your entire Next.js website safely without writing code. Every change is automatically backed up so you can Undo in 1 click.</p>
+                    <h1>🍱 Tiffin Wales — Store-by-Store Frontend Editor</h1>
+                    <p>Pick a kitchen location below to edit its exact content safely — plus automatic Kitchen Location badges &amp; filters in WooCommerce Orders.</p>
                 </div>
                 <div class="tw-fm-header-actions">
+                    <a href="<?php echo esc_url($all_orders_url); ?>" class="button button-secondary">📦 WooCommerce Orders</a>
                     <a href="<?php echo esc_url($sync['frontend_url']); ?>" target="_blank" class="button button-secondary">🌐 View Live Site ↗</a>
                     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="display:inline;">
                         <input type="hidden" name="action" value="tw_fm_sync" />
@@ -567,284 +1286,53 @@ class TiffinWales_Frontend_Manager {
                 </div>
             <?php endif; ?>
 
-            <div class="tw-fm-tabs" data-initial-tab="<?php echo esc_attr($active_tab); ?>">
-                <button type="button" class="tw-tab active" data-tab="locations">📍 Locations</button>
-                <button type="button" class="tw-tab" data-tab="hero">🏠 Hero Section</button>
-                <button type="button" class="tw-tab" data-tab="weekly">📅 Weekly Menu</button>
-                <button type="button" class="tw-tab" data-tab="extras">✨ Extra Delights</button>
-                <button type="button" class="tw-tab" data-tab="areas">🗺️ Service Areas</button>
-                <button type="button" class="tw-tab" data-tab="delivery">🚚 Delivery &amp; Tax</button>
-                <button type="button" class="tw-tab" data-tab="branding">⚙️ Footer, Undo &amp; Sync</button>
+            <!-- TOP-LEVEL STORE LOCATION SWITCHER -->
+            <div class="tw-store-switcher" data-initial-store="<?php echo esc_attr($active_store); ?>" data-initial-sub="<?php echo esc_attr($active_sub); ?>">
+                <button type="button" class="tw-store-card-tab tw-store-cambridge active" data-store="cambridge">
+                    <span class="tw-store-card-badge">🟠 Store 1</span>
+                    <strong>Cambridge &amp; Boston</strong>
+                    <small>1001 Massachusetts Ave • Veg, Non-Veg &amp; Weekly Menu</small>
+                </button>
+                <button type="button" class="tw-store-card-tab tw-store-chelmsford" data-store="chelmsford">
+                    <span class="tw-store-card-badge">🟢 Store 2</span>
+                    <strong>Chelmsford, MA (Pure Veg)</strong>
+                    <small>90 Drum Hill Rd • Pure Veg Tiffins &amp; Street Food</small>
+                </button>
+                <button type="button" class="tw-store-card-tab tw-store-global" data-store="global">
+                    <span class="tw-store-card-badge">🌐 Shared</span>
+                    <strong>Global Settings &amp; Safety Net</strong>
+                    <small>WhatsApp, Delivery Fees, Tax, Live Sync &amp; Undo</small>
+                </button>
             </div>
 
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" id="tw-fm-main-form">
                 <input type="hidden" name="action" value="tw_fm_save" />
-                <input type="hidden" name="active_tab" id="tw-active-tab-input" value="<?php echo esc_attr($active_tab); ?>" />
+                <input type="hidden" name="active_store" id="tw-active-store-input" value="<?php echo esc_attr($active_store); ?>" />
+                <input type="hidden" name="active_sub" id="tw-active-sub-input" value="<?php echo esc_attr($active_sub); ?>" />
                 <?php wp_nonce_field('tw_fm_save_action', 'tw_fm_nonce'); ?>
 
-                <!-- TAB 1: LOCATIONS -->
-                <div class="tw-tab-panel active" id="tab-locations">
-                    <div class="tw-grid-2">
-                        <?php foreach ($config['locations'] as $idx => $loc): ?>
-                            <div class="tw-card">
-                                <h2>📍 <?php echo esc_html($loc['name']); ?> <span class="tw-pill"><?php echo esc_html($loc['slug']); ?></span></h2>
-                                <div class="tw-row-2">
-                                    <div class="tw-field">
-                                        <label>Kitchen Name</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][name]" value="<?php echo esc_attr($loc['name']); ?>" class="tw-input" required />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>Short Label (Header / Buttons)</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][shortName]" value="<?php echo esc_attr($loc['shortName']); ?>" class="tw-input" required />
-                                    </div>
-                                </div>
-                                <div class="tw-row-2">
-                                    <div class="tw-field">
-                                        <label>Top Badge</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][badge]" value="<?php echo esc_attr($loc['badge']); ?>" class="tw-input" />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>Cuisine Type</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][cuisine]" value="<?php echo esc_attr($loc['cuisine']); ?>" class="tw-input" />
-                                    </div>
-                                </div>
-                                <div class="tw-field">
-                                    <label>Description / Tagline</label>
-                                    <textarea name="tw[locations][<?php echo $idx; ?>][tagline]" rows="2" class="tw-input"><?php echo esc_textarea($loc['tagline']); ?></textarea>
-                                </div>
-                                <div class="tw-row-2">
-                                    <div class="tw-field">
-                                        <label>Street Address</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][address]" value="<?php echo esc_attr($loc['address']); ?>" class="tw-input" required />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>Phone Number</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][phone]" value="<?php echo esc_attr($loc['phone']); ?>" class="tw-input" required />
-                                    </div>
-                                </div>
-                                <div class="tw-row-3">
-                                    <div class="tw-field">
-                                        <label>City</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][city]" value="<?php echo esc_attr($loc['city']); ?>" class="tw-input" required />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>State</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][state]" value="<?php echo esc_attr($loc['state']); ?>" class="tw-input" required />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>Zip Code</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][zip]" value="<?php echo esc_attr($loc['zip']); ?>" class="tw-input" required />
-                                    </div>
-                                </div>
-                                <div class="tw-row-2">
-                                    <div class="tw-field">
-                                        <label>Opening Hours</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][hours]" value="<?php echo esc_attr($loc['hours']); ?>" class="tw-input" />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>Closed Day Note (Optional)</label>
-                                        <input type="text" name="tw[locations][<?php echo $idx; ?>][closedNote]" value="<?php echo esc_attr($loc['closedNote'] ?? ''); ?>" placeholder="e.g. Closed Wednesdays" class="tw-input" />
-                                    </div>
-                                </div>
-                                <?php $this->render_image_field("tw[locations][$idx][image]", $loc['image'], 'Kitchen Card Banner Image'); ?>
-                                <div class="tw-field">
-                                    <label>Highlights (1 bullet per line)</label>
-                                    <textarea name="tw[locations][<?php echo $idx; ?>][highlights_text]" rows="3" class="tw-input"><?php echo esc_textarea(implode("\n", $loc['highlights'])); ?></textarea>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
+                <!-- STORE PANEL 1: CAMBRIDGE & BOSTON -->
+                <div class="tw-store-panel active" id="store-panel-cambridge">
+                    <?php $this->render_store_editor('cambridge', 0, $config, $sync, $days); ?>
+                </div>
+
+                <!-- STORE PANEL 2: CHELMSFORD, MA -->
+                <div class="tw-store-panel" id="store-panel-chelmsford">
+                    <?php $this->render_store_editor('chelmsford', 1, $config, $sync, $days); ?>
+                </div>
+
+                <!-- STORE PANEL 3: GLOBAL SETTINGS -->
+                <div class="tw-store-panel" id="store-panel-global">
+                    <div class="tw-subtabs" data-store-subtabs="global">
+                        <button type="button" class="tw-subtab active" data-sub="branding">🎨 Brand &amp; WhatsApp</button>
+                        <button type="button" class="tw-subtab" data-sub="delivery">🚚 Delivery Fees &amp; Tax</button>
+                        <button type="button" class="tw-subtab" data-sub="sync">⚡ Live Sync &amp; Orders</button>
                     </div>
-                </div>
 
-                <!-- TAB 2: HERO SECTION -->
-                <div class="tw-tab-panel" id="tab-hero">
-                    <div class="tw-grid-2">
-                        <?php foreach (['cambridge' => 'Cambridge & Boston Hero', 'chelmsford' => 'Chelmsford, MA Hero'] as $slug => $heading):
-                            $h = $config['hero'][$slug]; ?>
-                            <div class="tw-card">
-                                <h2>🏠 <?php echo esc_html($heading); ?></h2>
-                                <div class="tw-field">
-                                    <label>Headline Line 1</label>
-                                    <input type="text" name="tw[hero][<?php echo $slug; ?>][titleLine1]" value="<?php echo esc_attr($h['titleLine1']); ?>" class="tw-input" required />
-                                </div>
-                                <div class="tw-field">
-                                    <label>Highlighted Headline Line 2 (Orange)</label>
-                                    <input type="text" name="tw[hero][<?php echo $slug; ?>][titleHighlight]" value="<?php echo esc_attr($h['titleHighlight']); ?>" class="tw-input" required />
-                                </div>
-                                <div class="tw-field">
-                                    <label>Subtitle</label>
-                                    <textarea name="tw[hero][<?php echo $slug; ?>][subtitle]" rows="2" class="tw-input"><?php echo esc_textarea($h['subtitle']); ?></textarea>
-                                </div>
-                                <div class="tw-row-2">
-                                    <div class="tw-field">
-                                        <label>Primary Button Text</label>
-                                        <input type="text" name="tw[hero][<?php echo $slug; ?>][primaryBtnText]" value="<?php echo esc_attr($h['primaryBtnText']); ?>" class="tw-input" />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>Primary Button Link</label>
-                                        <input type="text" name="tw[hero][<?php echo $slug; ?>][primaryBtnLink]" value="<?php echo esc_attr($h['primaryBtnLink']); ?>" class="tw-input" />
-                                    </div>
-                                </div>
-                                <div class="tw-row-2">
-                                    <div class="tw-field">
-                                        <label>Secondary Button Text</label>
-                                        <input type="text" name="tw[hero][<?php echo $slug; ?>][secondaryBtnText]" value="<?php echo esc_attr($h['secondaryBtnText']); ?>" class="tw-input" />
-                                    </div>
-                                    <div class="tw-field">
-                                        <label>Secondary Button Link</label>
-                                        <input type="text" name="tw[hero][<?php echo $slug; ?>][secondaryBtnLink]" value="<?php echo esc_attr($h['secondaryBtnLink']); ?>" class="tw-input" />
-                                    </div>
-                                </div>
-                                <?php $this->render_image_field("tw[hero][$slug][heroImage]", $h['heroImage'], 'Hero Food Banner Image'); ?>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <!-- TAB 3: WEEKLY MENU (CAMBRIDGE) -->
-                <div class="tw-tab-panel" id="tab-weekly">
-                    <div class="tw-card">
-                        <h2>📅 Cambridge 4-Week Daily Menu Rotation</h2>
-                        <p class="tw-help">Shown only for Cambridge &amp; Boston (automatically hidden on Chelmsford, MA). Edit any day's dish name safely below.</p>
-                        <?php foreach (['veg' => '🥦 Veg Menu', 'nonveg' => '🍗 Non-Veg Menu', 'mix' => '🍽️ Veg & Non-Veg Mix'] as $dietKey => $dietTitle): ?>
-                            <h3 class="tw-subhead"><?php echo esc_html($dietTitle); ?></h3>
-                            <div class="tw-grid-4">
-                                <?php foreach ($config['weeklyMenu'][$dietKey] as $wIdx => $weekObj): ?>
-                                    <div class="tw-week-box">
-                                        <strong>Week <?php echo intval($weekObj['week']); ?></strong>
-                                        <?php for ($dIdx = 0; $dIdx < 7; $dIdx++):
-                                            $dishName = $weekObj['dishes'][$dIdx][0] ?? ''; ?>
-                                            <div class="tw-day-row">
-                                                <span><?php echo esc_html($days[$dIdx]); ?></span>
-                                                <input type="text" name="tw[weeklyMenu][<?php echo $dietKey; ?>][<?php echo $wIdx; ?>][<?php echo $dIdx; ?>]" value="<?php echo esc_attr($dishName); ?>" class="tw-input tw-input-sm" />
-                                            </div>
-                                        <?php endfor; ?>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-
-                <!-- TAB 4: EXTRA DELIGHTS -->
-                <div class="tw-tab-panel" id="tab-extras">
-                    <?php foreach (['cambridge' => 'Cambridge Extra Delights (5 Cards)', 'chelmsford' => 'Chelmsford Street Food & Add-Ons (5 Cards)'] as $slug => $heading): ?>
-                        <div class="tw-card" style="margin-bottom:20px;">
-                            <h2>✨ <?php echo esc_html($heading); ?></h2>
-                            <div class="tw-grid-2">
-                                <?php foreach ($config['extraDelights'][$slug] as $i => $card): ?>
-                                    <div class="tw-subcard">
-                                        <div class="tw-row-2">
-                                            <div class="tw-field">
-                                                <label>Card Title</label>
-                                                <input type="text" name="tw[extraDelights][<?php echo $slug; ?>][<?php echo $i; ?>][title]" value="<?php echo esc_attr($card['title']); ?>" class="tw-input" />
-                                            </div>
-                                            <div class="tw-field">
-                                                <label>Icon Emoji</label>
-                                                <input type="text" name="tw[extraDelights][<?php echo $slug; ?>][<?php echo $i; ?>][icon]" value="<?php echo esc_attr($card['icon']); ?>" class="tw-input" />
-                                            </div>
-                                        </div>
-                                        <div class="tw-field">
-                                            <label>Subtitle</label>
-                                            <input type="text" name="tw[extraDelights][<?php echo $slug; ?>][<?php echo $i; ?>][subtitle]" value="<?php echo esc_attr($card['subtitle']); ?>" class="tw-input" />
-                                        </div>
-                                        <div class="tw-field">
-                                            <label>Link Path</label>
-                                            <input type="text" name="tw[extraDelights][<?php echo $slug; ?>][<?php echo $i; ?>][link]" value="<?php echo esc_attr($card['link']); ?>" class="tw-input" />
-                                        </div>
-                                        <?php $this->render_image_field("tw[extraDelights][$slug][$i][image]", $card['image'], 'Card Image'); ?>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-
-                <!-- TAB 5: SERVICE AREAS -->
-                <div class="tw-tab-panel" id="tab-areas">
-                    <?php foreach (['cambridge' => 'Cambridge & Boston Service Zones', 'chelmsford' => 'Chelmsford, MA Service Zones'] as $slug => $heading): ?>
-                        <div class="tw-card" style="margin-bottom:20px;">
-                            <h2>🗺️ <?php echo esc_html($heading); ?></h2>
-                            <div class="tw-grid-2">
-                                <?php foreach ($config['serviceAreas'][$slug] as $i => $zone): ?>
-                                    <div class="tw-subcard">
-                                        <div class="tw-row-2">
-                                            <div class="tw-field">
-                                                <label>Zone Title</label>
-                                                <input type="text" name="tw[serviceAreas][<?php echo $slug; ?>][<?php echo $i; ?>][title]" value="<?php echo esc_attr($zone['title']); ?>" class="tw-input" />
-                                            </div>
-                                            <div class="tw-field">
-                                                <label>Badge Label</label>
-                                                <input type="text" name="tw[serviceAreas][<?php echo $slug; ?>][<?php echo $i; ?>][badge]" value="<?php echo esc_attr($zone['badge']); ?>" class="tw-input" />
-                                            </div>
-                                        </div>
-                                        <div class="tw-field">
-                                            <label>Neighborhoods</label>
-                                            <input type="text" name="tw[serviceAreas][<?php echo $slug; ?>][<?php echo $i; ?>][neighborhoods]" value="<?php echo esc_attr($zone['neighborhoods']); ?>" class="tw-input" />
-                                        </div>
-                                        <div class="tw-field">
-                                            <label>Zip Codes</label>
-                                            <input type="text" name="tw[serviceAreas][<?php echo $slug; ?>][<?php echo $i; ?>][zips]" value="<?php echo esc_attr($zone['zips']); ?>" class="tw-input" />
-                                        </div>
-                                    </div>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-
-                <!-- TAB 6: DELIVERY & TAX -->
-                <div class="tw-tab-panel" id="tab-delivery">
-                    <div class="tw-card">
-                        <h2>🚚 Distance-Based Delivery Fees &amp; Meals Tax</h2>
-                        <div class="tw-row-2">
-                            <div class="tw-field">
-                                <label>Tier 1 Max Miles (e.g. 3)</label>
-                                <input type="number" step="0.5" min="0.5" name="tw[deliveryPricing][tier1MaxMiles]" value="<?php echo esc_attr($config['deliveryPricing']['tier1MaxMiles']); ?>" class="tw-input" />
-                            </div>
-                            <div class="tw-field">
-                                <label>Tier 1 Delivery Fee ($)</label>
-                                <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier1Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier1Rate']); ?>" class="tw-input" />
-                            </div>
-                        </div>
-                        <div class="tw-row-2">
-                            <div class="tw-field">
-                                <label>Tier 2 Max Miles (e.g. 5)</label>
-                                <input type="number" step="0.5" min="1" name="tw[deliveryPricing][tier2MaxMiles]" value="<?php echo esc_attr($config['deliveryPricing']['tier2MaxMiles']); ?>" class="tw-input" />
-                            </div>
-                            <div class="tw-field">
-                                <label>Tier 2 Delivery Fee ($)</label>
-                                <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier2Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier2Rate']); ?>" class="tw-input" />
-                            </div>
-                        </div>
-                        <div class="tw-row-2">
-                            <div class="tw-field">
-                                <label>Tier 3 Max Miles (e.g. 10)</label>
-                                <input type="number" step="0.5" min="1" name="tw[deliveryPricing][tier3MaxMiles]" value="<?php echo esc_attr($config['deliveryPricing']['tier3MaxMiles']); ?>" class="tw-input" />
-                            </div>
-                            <div class="tw-field">
-                                <label>Tier 3 Delivery Fee ($)</label>
-                                <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier3Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier3Rate']); ?>" class="tw-input" />
-                            </div>
-                        </div>
-                        <div class="tw-row-2">
-                            <div class="tw-field">
-                                <label>Extended Zone Fee ($)</label>
-                                <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier4Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier4Rate']); ?>" class="tw-input" />
-                            </div>
-                            <div class="tw-field">
-                                <label>MA Meals Tax Rate (%)</label>
-                                <input type="number" step="0.01" min="0" max="25" name="tw[deliveryPricing][taxRatePercent]" value="<?php echo esc_attr($config['deliveryPricing']['taxRatePercent']); ?>" class="tw-input" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- TAB 7: BRANDING, FOOTER & SYNC -->
-                <div class="tw-tab-panel" id="tab-branding">
-                    <div class="tw-grid-2">
+                    <!-- GLOBAL SUB 1: BRANDING -->
+                    <div class="tw-subpanel active" data-store-panel="global" data-subpanel="branding">
                         <div class="tw-card">
-                            <h2>🎨 Brand &amp; Footer Settings</h2>
+                            <h2>🎨 Brand, WhatsApp &amp; Social Settings (All Locations)</h2>
                             <div class="tw-row-2">
                                 <div class="tw-field">
                                     <label>Brand Name</label>
@@ -857,7 +1345,7 @@ class TiffinWales_Frontend_Manager {
                             </div>
                             <div class="tw-row-2">
                                 <div class="tw-field">
-                                    <label>WhatsApp Number (digits only)</label>
+                                    <label>WhatsApp Number (digits only, e.g. 19783288409)</label>
                                     <input type="text" name="tw[branding][whatsappNumber]" value="<?php echo esc_attr($config['branding']['whatsappNumber']); ?>" class="tw-input" />
                                 </div>
                                 <div class="tw-field">
@@ -876,44 +1364,103 @@ class TiffinWales_Frontend_Manager {
                                 </div>
                             </div>
                             <div class="tw-field">
-                                <label>Cambridge Footer Bio</label>
-                                <textarea name="tw[branding][cambridgeBio]" rows="2" class="tw-input"><?php echo esc_textarea($config['branding']['cambridgeBio']); ?></textarea>
-                            </div>
-                            <div class="tw-field">
-                                <label>Chelmsford Footer Bio</label>
-                                <textarea name="tw[branding][chelmsfordBio]" rows="2" class="tw-input"><?php echo esc_textarea($config['branding']['chelmsfordBio']); ?></textarea>
-                            </div>
-                            <div class="tw-field">
                                 <label>Copyright Text</label>
                                 <input type="text" name="tw[branding][copyrightText]" value="<?php echo esc_attr($config['branding']['copyrightText']); ?>" class="tw-input" />
                             </div>
                             <div class="tw-field">
                                 <label>
                                     <input type="checkbox" name="tw[branding][openLocationGateOnHome]" value="1" <?php checked(!empty($config['branding']['openLocationGateOnHome'])); ?> />
-                                    Always ask visitor to select location when opening base URL
+                                    Always show Location Selection screen when visitor opens the base website URL
                                 </label>
                             </div>
                         </div>
+                    </div>
 
+                    <!-- GLOBAL SUB 2: DELIVERY & TAX -->
+                    <div class="tw-subpanel" data-store-panel="global" data-subpanel="delivery">
                         <div class="tw-card">
-                            <h2>⚡ Live Next.js Sync &amp; API Info</h2>
-                            <div class="tw-field">
-                                <label>Live Next.js Website URL</label>
-                                <input type="url" name="tw[sync][frontend_url]" value="<?php echo esc_attr($sync['frontend_url']); ?>" class="tw-input" />
+                            <h2>🚚 Distance-Based Delivery Fees &amp; MA Meals Tax</h2>
+                            <div class="tw-row-2">
+                                <div class="tw-field">
+                                    <label>Tier 1 Max Miles (e.g. 3)</label>
+                                    <input type="number" step="0.5" min="0.5" name="tw[deliveryPricing][tier1MaxMiles]" value="<?php echo esc_attr($config['deliveryPricing']['tier1MaxMiles']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>Tier 1 Delivery Fee ($)</label>
+                                    <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier1Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier1Rate']); ?>" class="tw-input" />
+                                </div>
                             </div>
-                            <div class="tw-field">
-                                <label>Revalidation Sync Secret</label>
-                                <input type="text" name="tw[sync][revalidate_secret]" value="<?php echo esc_attr($sync['revalidate_secret']); ?>" class="tw-input" />
+                            <div class="tw-row-2">
+                                <div class="tw-field">
+                                    <label>Tier 2 Max Miles (e.g. 5)</label>
+                                    <input type="number" step="0.5" min="1" name="tw[deliveryPricing][tier2MaxMiles]" value="<?php echo esc_attr($config['deliveryPricing']['tier2MaxMiles']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>Tier 2 Delivery Fee ($)</label>
+                                    <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier2Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier2Rate']); ?>" class="tw-input" />
+                                </div>
                             </div>
-                            <div class="tw-field">
-                                <label>
-                                    <input type="checkbox" name="tw[sync][auto_sync]" value="1" <?php checked(!empty($sync['auto_sync'])); ?> />
-                                    Auto-sync live website immediately whenever I click Save
-                                </label>
+                            <div class="tw-row-2">
+                                <div class="tw-field">
+                                    <label>Tier 3 Max Miles (e.g. 10)</label>
+                                    <input type="number" step="0.5" min="1" name="tw[deliveryPricing][tier3MaxMiles]" value="<?php echo esc_attr($config['deliveryPricing']['tier3MaxMiles']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>Tier 3 Delivery Fee ($)</label>
+                                    <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier3Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier3Rate']); ?>" class="tw-input" />
+                                </div>
                             </div>
-                            <div class="tw-info-box">
-                                <strong>Live Config Endpoint:</strong><br />
-                                <code><?php echo esc_html(rest_url('tiffinwales/v1/site-config')); ?></code>
+                            <div class="tw-row-2">
+                                <div class="tw-field">
+                                    <label>Extended Zone Fee ($)</label>
+                                    <input type="number" step="0.01" min="0" name="tw[deliveryPricing][tier4Rate]" value="<?php echo esc_attr($config['deliveryPricing']['tier4Rate']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>MA Meals Tax Rate (%)</label>
+                                    <input type="number" step="0.01" min="0" max="25" name="tw[deliveryPricing][taxRatePercent]" value="<?php echo esc_attr($config['deliveryPricing']['taxRatePercent']); ?>" class="tw-input" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- GLOBAL SUB 3: LIVE SYNC & ORDER TRACKING -->
+                    <div class="tw-subpanel" data-store-panel="global" data-subpanel="sync">
+                        <div class="tw-grid-2">
+                            <div class="tw-card">
+                                <h2>⚡ Live Next.js Sync &amp; API Info</h2>
+                                <div class="tw-field">
+                                    <label>Live Next.js Website URL</label>
+                                    <input type="url" name="tw[sync][frontend_url]" value="<?php echo esc_attr($sync['frontend_url']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>Revalidation Sync Secret</label>
+                                    <input type="text" name="tw[sync][revalidate_secret]" value="<?php echo esc_attr($sync['revalidate_secret']); ?>" class="tw-input" />
+                                </div>
+                                <div class="tw-field">
+                                    <label>
+                                        <input type="checkbox" name="tw[sync][auto_sync]" value="1" <?php checked(!empty($sync['auto_sync'])); ?> />
+                                        Auto-sync live website immediately whenever I click Save
+                                    </label>
+                                </div>
+                                <div class="tw-info-box">
+                                    <strong>Live Config Endpoint:</strong><br />
+                                    <code><?php echo esc_html(rest_url('tiffinwales/v1/site-config')); ?></code>
+                                </div>
+                            </div>
+
+                            <div class="tw-card">
+                                <h2>📦 Multi-Location Order Tracking (Active)</h2>
+                                <p class="tw-help">This plugin automatically identifies which kitchen every WooCommerce order belongs to:</p>
+                                <ul style="margin:0 0 14px 18px;list-style:disc;color:#374151;line-height:1.65;">
+                                    <li><strong>Orders Table Column:</strong> Color-coded badge (🟠 Cambridge vs 🟢 Chelmsford) + Pickup/Delivery mode.</li>
+                                    <li><strong>Filter by Kitchen:</strong> Filter dropdown at the top of <em>WooCommerce → Orders</em>.</li>
+                                    <li><strong>Order Emails:</strong> Subject line starts with <code>[Cambridge &amp; Boston]</code> or <code>[Chelmsford, MA]</code> + highlighted banner inside the email.</li>
+                                    <li><strong>Order Edit Page:</strong> Clear kitchen box with ability to reassign kitchen if needed.</li>
+                                </ul>
+                                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                    <a href="<?php echo esc_url(add_query_arg('tw_kitchen_filter', 'cambridge', $all_orders_url)); ?>" class="button button-secondary">🟠 Cambridge Orders</a>
+                                    <a href="<?php echo esc_url(add_query_arg('tw_kitchen_filter', 'chelmsford', $all_orders_url)); ?>" class="button button-secondary">🟢 Chelmsford Orders</a>
+                                </div>
                             </div>
                         </div>
                     </div>

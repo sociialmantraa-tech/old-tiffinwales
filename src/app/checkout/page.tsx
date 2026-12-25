@@ -169,8 +169,9 @@ export default function CheckoutPage() {
       formData.deliveryMode === 'pickup'
         ? `Store Pick-up (${activeKitchen.fullAddress})`
         : `${formData.address}${formData.apartment ? ` ${formData.apartment}` : ''}, ${formData.city}, ${formData.state} ${formData.zipCode}`;
-    const msg = `Hi Tiffin Wales! I had an issue completing online payment and want to place my order:\n\nKitchen: ${activeKitchen.name}\nCustomer: ${formData.firstName} ${formData.lastName} (${formData.phone})\nMode: ${addr}\n\nItems:\n${itemsList}\n\nEstimated Total: $${grandTotal.toFixed(2)}`;
-    return `https://wa.me/19783288409?text=${encodeURIComponent(msg)}`;
+    const msg = `Hi Tiffin Wales! I had an issue completing online payment and want to place my order:\n\nKitchen: ${activeKitchen.name} (${activeKitchen.fullAddress})\nCustomer: ${formData.firstName} ${formData.lastName} (${formData.phone})\nMode: ${addr}\n\nItems:\n${itemsList}\n\nEstimated Total: $${grandTotal.toFixed(2)}`;
+    const waNumber = (siteConfig.branding.whatsappNumber || '19783288409').replace(/\D/g, '') || '19783288409';
+    return `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -289,9 +290,13 @@ export default function CheckoutPage() {
         <h1 style={{ fontSize: '2rem', fontWeight: 900, marginBottom: '12px', color: '#111827' }}>
           Redirecting to Secure Payment...
         </h1>
-        <p style={{ color: '#4b5563', fontSize: '1rem', marginBottom: '24px', lineHeight: 1.6 }}>
-          Order <strong>#{redirectingOrder.orderNumber}</strong> has been created. We are opening our encrypted
+        <p style={{ color: '#4b5563', fontSize: '1rem', marginBottom: '12px', lineHeight: 1.6 }}>
+          Order <strong>#{redirectingOrder.orderNumber}</strong> has been created for{' '}
+          <strong>{activeKitchen.name}</strong>. We are opening our encrypted
           <strong> Credit Card Payment</strong> portal on <strong>tiffinwales.com</strong>.
+        </p>
+        <p style={{ color: '#6b7280', fontSize: '0.88rem', marginBottom: '24px' }}>
+          Kitchen Location: {activeKitchen.fullAddress}
         </p>
         <a
           href={redirectingOrder.paymentUrl}
@@ -314,9 +319,29 @@ export default function CheckoutPage() {
         <h1 style={{ fontSize: '2.4rem', fontWeight: 900, marginBottom: '12px' }}>
           Order {confirmedOrderNumber ? `#${confirmedOrderNumber} ` : ''}Confirmed!
         </h1>
-        <p style={{ color: '#4b5563', fontSize: '1.1rem', maxWidth: '520px', margin: '0 auto 24px auto' }}>
-          Thank you for choosing Tiffin Wales. Your payment was verified and your order has been sent to our kitchen!
+        <p style={{ color: '#4b5563', fontSize: '1.05rem', maxWidth: '540px', margin: '0 auto 14px auto' }}>
+          Thank you for choosing Tiffin Wales. Your payment was verified and your order has been sent to our{' '}
+          <strong>{activeKitchen.name}</strong> kitchen!
         </p>
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 16px',
+            borderRadius: '999px',
+            background: activeKitchen.slug === 'chelmsford' ? '#ecfdf5' : '#fff7ed',
+            border: `1.5px solid ${activeKitchen.slug === 'chelmsford' ? '#10b981' : '#ff6413'}`,
+            color: activeKitchen.slug === 'chelmsford' ? '#065f46' : '#c2410c',
+            fontSize: '0.86rem',
+            fontWeight: 700,
+            marginBottom: '24px',
+          }}
+        >
+          <MapPin size={15} />
+          <span>{activeKitchen.name} • {activeKitchen.fullAddress}</span>
+        </div>
+        <br />
         <button className="btn-primary" onClick={() => router.push('/account')}>
           View My Orders &amp; Dashboard →
         </button>
@@ -344,7 +369,7 @@ export default function CheckoutPage() {
         <div className="tw-container">
           <h1 className={styles.checkoutHeading}>Complete Your Checkout</h1>
           <p className={styles.checkoutSubtext}>
-            Authentic, Homestyle Indian Tiffin Service • Cambridge &amp; Boston
+            {activeKitchen.name} • {activeKitchen.cuisine}
           </p>
 
           {/* 3-Step Flow Indicator */}
@@ -649,6 +674,41 @@ export default function CheckoutPage() {
               <div className={styles.summaryHeader}>
                 <span>Order Summary</span>
                 <span className={styles.itemCountBadge}>{cart.length} {cart.length === 1 ? 'Item' : 'Items'}</span>
+              </div>
+
+              <div
+                style={{
+                  marginBottom: '14px',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  background: activeKitchen.slug === 'chelmsford' ? '#ecfdf5' : '#fff7ed',
+                  border: `1.5px solid ${activeKitchen.slug === 'chelmsford' ? '#6ee7b7' : '#fdba74'}`,
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                }}
+              >
+                <MapPin
+                  size={16}
+                  style={{
+                    color: activeKitchen.slug === 'chelmsford' ? '#059669' : '#ff6413',
+                    flexShrink: 0,
+                    marginTop: '2px',
+                  }}
+                />
+                <div style={{ fontSize: '0.8rem', lineHeight: 1.4 }}>
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      color: activeKitchen.slug === 'chelmsford' ? '#065f46' : '#9a3412',
+                    }}
+                  >
+                    Kitchen: {activeKitchen.name}
+                  </div>
+                  <div style={{ color: '#4b5563', fontSize: '0.75rem' }}>
+                    {activeKitchen.fullAddress}
+                  </div>
+                </div>
               </div>
 
               <div className={styles.cartItemsList}>

@@ -62,6 +62,8 @@ interface BackendOrder {
   deliveryAddress: string;
   deliveryTiming: string;
   paymentMethod: string;
+  locationSlug?: string;
+  locationName?: string;
 }
 
 export default function AccountPage() {
@@ -187,7 +189,9 @@ export default function AccountPage() {
         total: 231.84,
         deliveryAddress: '1001 Massachusetts Ave, Cambridge, MA 02138',
         deliveryTiming: 'Daily Lunch 12:30 PM',
-        paymentMethod: 'Credit Card (Stripe)'
+        paymentMethod: 'Credit Card (Stripe)',
+        locationSlug: 'cambridge',
+        locationName: 'Cambridge & Boston'
       },
       {
         id: 'ord_3894',
@@ -210,7 +214,9 @@ export default function AccountPage() {
         total: 1.03,
         deliveryAddress: '1001 Massachusetts Ave, Cambridge, MA 02138',
         deliveryTiming: 'Delivery 1:00 PM',
-        paymentMethod: 'Credit Card (Stripe)'
+        paymentMethod: 'Credit Card (Stripe)',
+        locationSlug: 'cambridge',
+        locationName: 'Cambridge & Boston'
       }
     ];
 
@@ -574,6 +580,7 @@ export default function AccountPage() {
                     <thead>
                       <tr>
                         <th>Order</th>
+                        <th>Kitchen</th>
                         <th>Date</th>
                         <th>Status</th>
                         <th>Total</th>
@@ -581,10 +588,33 @@ export default function AccountPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {backendOrders.map((ord) => (
+                      {backendOrders.map((ord) => {
+                        const isChelmsfordOrd = ord.locationSlug === 'chelmsford' || (ord.locationName || '').toLowerCase().includes('chelmsford');
+                        const kitchenLabel = ord.locationName || (isChelmsfordOrd ? 'Chelmsford, MA' : 'Cambridge & Boston');
+                        return (
                         <tr key={ord.id}>
                           <td>
                             <span className={styles.orderNumLink}>{ord.orderNumber}</span>
+                          </td>
+                          <td>
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                padding: '3px 9px',
+                                borderRadius: '999px',
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                whiteSpace: 'nowrap',
+                                background: isChelmsfordOrd ? '#ecfdf5' : '#fff7ed',
+                                color: isChelmsfordOrd ? '#065f46' : '#c2410c',
+                                border: `1px solid ${isChelmsfordOrd ? '#6ee7b7' : '#fdba74'}`,
+                              }}
+                            >
+                              <MapPin size={11} />
+                              <span>{kitchenLabel}</span>
+                            </span>
                           </td>
                           <td>{ord.date}</td>
                           <td>
@@ -610,7 +640,8 @@ export default function AccountPage() {
                             </button>
                           </td>
                         </tr>
-                      ))}
+                      );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -618,9 +649,28 @@ export default function AccountPage() {
                 {/* Selected Order Detailed Items Expansion */}
                 {selectedOrderDetails && (
                   <div style={{ marginTop: '24px', borderTop: '2px dashed #fed7aa', paddingTop: '20px' }}>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '14px', color: 'var(--tw-dark)' }}>
-                      Order Details: {selectedOrderDetails.orderNumber}
-                    </h3>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '14px' }}>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--tw-dark)' }}>
+                        Order Details: {selectedOrderDetails.orderNumber}
+                      </h3>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '4px 12px',
+                          borderRadius: '999px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
+                          background: selectedOrderDetails.locationSlug === 'chelmsford' ? '#ecfdf5' : '#fff7ed',
+                          color: selectedOrderDetails.locationSlug === 'chelmsford' ? '#065f46' : '#c2410c',
+                          border: `1px solid ${selectedOrderDetails.locationSlug === 'chelmsford' ? '#6ee7b7' : '#fdba74'}`,
+                        }}
+                      >
+                        <MapPin size={13} />
+                        <span>Kitchen: {selectedOrderDetails.locationName || 'Cambridge & Boston'}</span>
+                      </span>
+                    </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       {selectedOrderDetails.items.map((item, idx) => (
                         <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: '#fffaf5', borderRadius: '8px', border: '1px solid #fed7aa' }}>

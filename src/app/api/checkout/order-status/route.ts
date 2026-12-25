@@ -44,6 +44,9 @@ export async function GET(req: NextRequest) {
     const isPaid = order.status === 'processing' || order.status === 'completed';
     const isFailed = order.status === 'failed' || order.status === 'cancelled';
 
+    const metaList: { key: string; value: string }[] = Array.isArray(order.meta_data) ? order.meta_data : [];
+    const getMeta = (k: string) => metaList.find((m) => m?.key === k)?.value || '';
+
     return NextResponse.json({
       ok: true,
       orderId: order.id,
@@ -52,6 +55,9 @@ export async function GET(req: NextRequest) {
       isPaid,
       isFailed,
       total: order.total,
+      kitchenSlug: getMeta('_tw_kitchen_slug') || 'cambridge',
+      kitchenName: getMeta('_tw_kitchen_name') || '',
+      kitchenAddress: getMeta('_tw_kitchen_address') || '',
       paymentUrl: order.payment_url,
     });
   } catch (err: any) {

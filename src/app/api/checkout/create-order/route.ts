@@ -130,12 +130,12 @@ export async function POST(req: NextRequest) {
       deliveryMode === 'pickup'
         ? {
             method_id: 'local_pickup',
-            method_title: `Store Pick-up — ${kitchen.fullAddress} (FREE)`,
+            method_title: `Store Pick-up — ${kitchen.name} (${kitchen.address}) (FREE)`,
             total: '0.00',
           }
         : {
             method_id: 'flat_rate',
-            method_title: `Doorstep Delivery (${kitchen.shortName} • ${deliveryInfo.distanceMiles} mi)`,
+            method_title: `Doorstep Delivery — ${kitchen.name} (${deliveryInfo.distanceMiles} mi)`,
             total: deliveryInfo.deliveryFee.toFixed(2),
           },
     ];
@@ -184,7 +184,7 @@ export async function POST(req: NextRequest) {
       shipping_lines: shippingLines,
       fee_lines: feeLines,
       customer_note: [
-        `Kitchen: ${kitchen.name} (${kitchen.fullAddress})`,
+        `[KITCHEN: ${kitchen.name}] ${kitchen.fullAddress}`,
         `Mode: ${deliveryMode === 'pickup' ? 'Store Pick-up (FREE)' : `Doorstep Delivery (${deliveryInfo.distanceMiles} mi)`}`,
         c.notes?.trim() ? `Customer Notes: ${c.notes.trim()}` : '',
       ]
@@ -195,6 +195,7 @@ export async function POST(req: NextRequest) {
         { key: '_tw_kitchen_name', value: kitchen.name },
         { key: '_tw_kitchen_address', value: kitchen.fullAddress },
         { key: '_tw_delivery_mode', value: deliveryMode },
+        { key: '_tw_distance_miles', value: deliveryMode === 'delivery' ? String(deliveryInfo.distanceMiles) : '' },
         { key: '_tw_source', value: 'tiffinwales-nextjs' },
       ],
     };
@@ -253,6 +254,8 @@ export async function POST(req: NextRequest) {
       orderKey: wcData.order_key,
       status: wcData.status,
       total: wcData.total,
+      kitchenSlug: kitchen.slug,
+      kitchenName: kitchen.name,
       paymentUrl,
     });
   } catch (err: any) {

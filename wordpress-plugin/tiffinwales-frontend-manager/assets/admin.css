@@ -20,7 +20,7 @@
 .tw-fm-header h1 {
   margin: 0 0 4px;
   padding: 0;
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 800;
   color: #111827;
 }
@@ -28,50 +28,192 @@
 .tw-fm-header p {
   margin: 0;
   color: #4b5563;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .tw-fm-header-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
-.tw-fm-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* TOP-LEVEL STORE SWITCHER CARDS */
+.tw-store-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   margin-bottom: 18px;
 }
 
-.tw-tab {
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1.5px solid #fed7aa;
+.tw-store-card-tab {
+  text-align: left;
   background: #ffffff;
-  color: #374151;
-  font-size: 0.86rem;
-  font-weight: 700;
+  border: 2px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 16px 18px;
   cursor: pointer;
   transition: all 0.18s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.tw-tab:hover {
+.tw-store-card-tab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.tw-store-card-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6b7280;
+}
+
+.tw-store-card-tab strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.tw-store-card-tab small {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.tw-store-cambridge.active {
+  border-color: #ff6413;
+  background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
+  box-shadow: 0 8px 22px rgba(255, 100, 19, 0.14);
+}
+.tw-store-cambridge.active .tw-store-card-badge { color: #c2410c; }
+
+.tw-store-chelmsford.active {
+  border-color: #10b981;
+  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.14);
+}
+.tw-store-chelmsford.active .tw-store-card-badge { color: #065f46; }
+
+.tw-store-global.active {
+  border-color: #3b82f6;
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+  box-shadow: 0 8px 22px rgba(59, 130, 246, 0.14);
+}
+.tw-store-global.active .tw-store-card-badge { color: #1d4ed8; }
+
+.tw-store-panel {
+  display: none;
+}
+
+.tw-store-panel.active {
+  display: block;
+}
+
+/* STORE CONTEXT BANNER */
+.tw-store-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 14px;
+  border: 1.5px solid #e5e7eb;
+}
+
+.tw-banner-cambridge {
+  background: linear-gradient(135deg, #fff7ed 0%, #fffbf7 100%);
+  border-color: #fdba74;
+}
+
+.tw-banner-chelmsford {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f6fef9 100%);
+  border-color: #6ee7b7;
+}
+
+.tw-store-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #4b5563;
+  margin-bottom: 2px;
+}
+
+.tw-store-banner h2 {
+  margin: 0 0 2px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #111827;
+}
+
+.tw-store-banner p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.tw-store-quicklinks {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* SUB-TABS INSIDE EACH STORE */
+.tw-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tw-subtab {
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1.5px solid #d1d5db;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.tw-subtab:hover {
   border-color: #ff6413;
   color: #ff6413;
 }
 
-.tw-tab.active {
-  background: #ff6413;
-  border-color: #ff6413;
+.tw-subtab.active {
+  background: #111827;
+  border-color: #111827;
   color: #ffffff;
 }
 
-.tw-tab-panel {
+#store-panel-cambridge .tw-subtab.active {
+  background: #ff6413;
+  border-color: #ff6413;
+}
+
+#store-panel-chelmsford .tw-subtab.active {
+  background: #059669;
+  border-color: #059669;
+}
+
+#store-panel-global .tw-subtab.active {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.tw-subpanel {
   display: none;
 }
 
-.tw-tab-panel.active {
+.tw-subpanel.active {
   display: block;
 }
 
@@ -113,14 +255,9 @@
   padding: 14px 16px;
 }
 
-.tw-pill {
-  font-size: 0.72rem;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #fff7ed;
-  border: 1px solid #fdba74;
-  color: #c2410c;
-  text-transform: uppercase;
+#store-panel-chelmsford .tw-subcard {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
 }
 
 .tw-subhead {
@@ -293,6 +430,7 @@
 }
 
 @media (max-width: 960px) {
+  .tw-store-switcher,
   .tw-grid-2,
   .tw-grid-4 {
     grid-template-columns: 1fr;

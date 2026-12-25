@@ -1,24 +1,50 @@
 (function ($) {
   $(function () {
-    // Tab Switching
-    var $tabs = $('.tw-tab');
-    var $panels = $('.tw-tab-panel');
-    var $activeInput = $('#tw-active-tab-input');
+    var $switcher = $('.tw-store-switcher');
+    var $storeBtns = $('.tw-store-card-tab');
+    var $storePanels = $('.tw-store-panel');
+    var $activeStoreInput = $('#tw-active-store-input');
+    var $activeSubInput = $('#tw-active-sub-input');
 
-    function activateTab(tabId) {
-      if (!$('#tab-' + tabId).length) tabId = 'locations';
-      $tabs.removeClass('active');
-      $tabs.filter('[data-tab="' + tabId + '"]').addClass('active');
+    function activateSubTab(storeId, subId) {
+      var $bar = $('.tw-subtabs[data-store-subtabs="' + storeId + '"]');
+      var $btns = $bar.find('.tw-subtab');
+      var $panels = $('.tw-subpanel[data-store-panel="' + storeId + '"]');
+
+      if (!$panels.filter('[data-subpanel="' + subId + '"]').length) {
+        subId = $btns.first().data('sub') || 'info';
+      }
+
+      $btns.removeClass('active');
+      $btns.filter('[data-sub="' + subId + '"]').addClass('active');
       $panels.removeClass('active');
-      $('#tab-' + tabId).addClass('active');
-      $activeInput.val(tabId);
+      $panels.filter('[data-subpanel="' + subId + '"]').addClass('active');
+      $activeSubInput.val(subId);
     }
 
-    var initialTab = $('.tw-fm-tabs').data('initial-tab') || 'locations';
-    activateTab(initialTab);
+    function activateStore(storeId, preferredSub) {
+      if (!$('#store-panel-' + storeId).length) storeId = 'cambridge';
+      $storeBtns.removeClass('active');
+      $storeBtns.filter('[data-store="' + storeId + '"]').addClass('active');
+      $storePanels.removeClass('active');
+      $('#store-panel-' + storeId).addClass('active');
+      $activeStoreInput.val(storeId);
 
-    $tabs.on('click', function () {
-      activateTab($(this).data('tab'));
+      var currentSub = preferredSub || $('.tw-subtabs[data-store-subtabs="' + storeId + '"] .tw-subtab.active').data('sub');
+      activateSubTab(storeId, currentSub);
+    }
+
+    var initialStore = $switcher.data('initial-store') || 'cambridge';
+    var initialSub = $switcher.data('initial-sub') || 'info';
+    activateStore(initialStore, initialSub);
+
+    $storeBtns.on('click', function () {
+      activateStore($(this).data('store'));
+    });
+
+    $(document).on('click', '.tw-subtab', function () {
+      var storeId = $(this).closest('.tw-subtabs').data('store-subtabs');
+      activateSubTab(storeId, $(this).data('sub'));
     });
 
     // WordPress Media Library Image Picker
