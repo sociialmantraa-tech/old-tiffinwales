@@ -213,33 +213,20 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     try {
       const savedLocation = localStorage.getItem('tiffinwales_location');
-      const sessionPicked = sessionStorage.getItem('tw_session_location_picked') === '1';
       const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
-      const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
 
-      if (normalizedPath === '/') {
-        // Whenever the base URL (/) is opened, always show location selection first
-        if (isValidLocationSlug(savedLocation)) {
-          setSelectedLocationSlugState(savedLocation);
-        }
-        setHasConfirmedLocation(false);
-        setIsLocationModalOpen(true);
-      } else if (currentPath.startsWith('/chelmsford') || currentPath.startsWith('/product/jb-')) {
+      if (currentPath.startsWith('/chelmsford') || currentPath.startsWith('/product/jb-')) {
         setSelectedLocationSlugState('chelmsford');
         setHasConfirmedLocation(true);
         setIsLocationModalOpen(false);
         localStorage.setItem('tiffinwales_location', 'chelmsford');
-        sessionStorage.setItem('tw_session_location_picked', '1');
-      } else if (sessionPicked && isValidLocationSlug(savedLocation)) {
+      } else if (isValidLocationSlug(savedLocation)) {
         setSelectedLocationSlugState(savedLocation);
         setHasConfirmedLocation(true);
         setIsLocationModalOpen(false);
       } else {
-        if (isValidLocationSlug(savedLocation)) {
-          setSelectedLocationSlugState(savedLocation);
-        }
         setHasConfirmedLocation(false);
-        setIsLocationModalOpen(true);
+        setIsLocationModalOpen(false);
       }
 
       const savedCart = localStorage.getItem('tiffinwales_cart');

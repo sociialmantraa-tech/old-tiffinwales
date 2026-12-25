@@ -1,38 +1,12 @@
-import { HeroSection } from '@/components/HeroSection';
-import { HowItWorks } from '@/components/HowItWorks';
-import { ExtraDelightsSection } from '@/components/ExtraDelightsSection';
-import { HomeKitchenGallery } from '@/components/HomeKitchenGallery';
-import { WhyChooseUs } from '@/components/WhyChooseUs';
-import { WeeklyMenuSection } from '@/components/WeeklyMenuSection';
-import { TestimonialsSection } from '@/components/TestimonialsSection';
-import { ServiceAreasSection } from '@/components/ServiceAreasSection';
+import React from 'react';
+import { LocationLandingPage } from '@/components/LocationLandingPage';
 
-export default function HomePage() {
-  return (
-    <>
-      {/* 1. Hero Banner with delivery checker & customer trust badges */}
-      <HeroSection />
+export const metadata = {
+  title: 'Tiffin Wales | Select Your Kitchen Location — Cambridge & Chelmsford, MA',
+  description:
+    'Welcome to Tiffin Wales Multi-Kitchen Indian Tiffin Service in Massachusetts. Choose Cambridge & Boston or Chelmsford, MA to explore fresh daily homemade meals.',
+};
 
-      {/* 2. How TiffinWales Works (4-Step Process) */}
-      <HowItWorks />
-
-      {/* 3. Extra Delights (Perfect Add-Ons for Every Meal) */}
-      <ExtraDelightsSection />
-
-      {/* 4. A Glimpse of Our Home Kitchen Gallery */}
-      <HomeKitchenGallery />
-
-      {/* 5. Why TiffinWales ?? */}
-      <WhyChooseUs />
-
-      {/* 6. Explore Our Daily Menus (4-Week Rotation with dish tooltips) */}
-      <WeeklyMenuSection />
-
-      {/* 7. What Community Says (Customer Testimonials) */}
-      <TestimonialsSection />
-
-      {/* 8. Service Areas & Delivery Coverage */}
-      <ServiceAreasSection />
-    </>
-  );
+export default function SelectLocationRootPage() {
+  return <LocationLandingPage />;
 }

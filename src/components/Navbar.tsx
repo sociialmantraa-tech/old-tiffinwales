@@ -86,15 +86,15 @@ export const Navbar = () => {
       ];
 
   const navLinks = [
-    { name: 'HOME', href: '/', icon: Home },
+    { name: 'HOME', href: '/home', icon: Home },
     {
       name: 'LOCATIONS',
-      href: '/locations',
+      href: '/',
       icon: MapPin,
       children: [
-        { name: 'Cambridge & Boston', href: '/tiffin', icon: MapPin, locationSlug: 'cambridge' as LocationSlug },
-        { name: 'Chelmsford, MA (New)', href: '/chelmsford', icon: MapPin, locationSlug: 'chelmsford' as LocationSlug },
-        { name: 'All Kitchen Locations', href: '/locations', icon: MapPin },
+        { name: 'Cambridge & Boston', href: '/home', icon: MapPin, locationSlug: 'cambridge' as LocationSlug },
+        { name: 'Chelmsford, MA (New)', href: '/home', icon: MapPin, locationSlug: 'chelmsford' as LocationSlug },
+        { name: 'All Kitchen Locations', href: '/', icon: MapPin },
       ]
     },
     { name: 'TIFFIN', href: isChelmsford ? '/chelmsford' : '/tiffin', icon: UtensilsCrossed },
@@ -104,7 +104,7 @@ export const Navbar = () => {
       icon: Sparkles,
       children: orderExtrasChildren
     },
-    ...(!isChelmsford ? [{ name: 'WEEKLY MENU', href: '/#weekly-menu', icon: CalendarDays }] : []),
+    ...(!isChelmsford ? [{ name: 'WEEKLY MENU', href: '/home#weekly-menu', icon: CalendarDays }] : []),
     { name: 'ABOUT US', href: '/about', icon: Info },
     { 
       name: 'ACCOUNT', 
@@ -122,7 +122,7 @@ export const Navbar = () => {
     <header className={`${styles.header} ${isScrolled ? styles.scrolled : ''}`}>
       <div className={`tw-container ${styles.navbar}`}>
         {/* Authentic Brand Logo matching uploaded WordPress media */}
-        <Link href="/" className={styles.logo}>
+        <Link href="/home" className={styles.logo}>
           <Image
             src="/logo.png"
             alt="Tiffin Wales Logo"

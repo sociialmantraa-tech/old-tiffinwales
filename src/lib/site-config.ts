@@ -100,7 +100,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       primaryBtnText: 'Order Now',
       primaryBtnLink: '/tiffin',
       secondaryBtnText: 'Explore Weekly Menu',
-      secondaryBtnLink: '/#weekly-menu',
+      secondaryBtnLink: '/home#weekly-menu',
       heroImage: '/hero-food-authentic.webp',
     },
     chelmsford: {

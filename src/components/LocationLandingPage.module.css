@@ -1,0 +1,587 @@
+.landingWrap {
+  background: #fffaf5;
+  min-height: 100vh;
+}
+
+/* 1. Cinematic Hero Section */
+.heroSection {
+  position: relative;
+  overflow: hidden;
+  padding: 58px 0 64px;
+  color: #ffffff;
+  background: #14110f;
+}
+
+.heroBgWrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.heroBgImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.42;
+  transform: scale(1.03);
+}
+
+.heroBgOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 14, 10, 0.84) 0%,
+    rgba(24, 15, 10, 0.72) 48%,
+    rgba(20, 14, 10, 0.92) 100%
+  );
+}
+
+.heroInner {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  max-width: 1020px;
+  margin: 0 auto;
+}
+
+.heroBadgeRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.cuisinePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 100, 19, 0.2);
+  border: 1px solid rgba(255, 140, 66, 0.55);
+  color: #fed7aa;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.ratingPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fef3c7;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.heroTitle {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: clamp(2.1rem, 4.5vw, 3.35rem);
+  font-weight: 800;
+  line-height: 1.12;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+.heroGold {
+  color: #ff8b3d;
+}
+
+.heroMotto {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  font-style: italic;
+  color: #fde68a;
+  font-weight: 600;
+}
+
+.heroSubtitle {
+  margin: 0 auto 30px;
+  max-width: 680px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* Quick Pick Location Cards inside Hero */
+.quickPickWrap {
+  max-width: 940px;
+  margin: 0 auto 24px;
+}
+
+.quickPickLabel {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: #fdba74;
+  margin-bottom: 14px;
+}
+
+.quickPickGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.quickPickCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid rgba(255, 140, 66, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.quickPickCard:hover {
+  transform: translateY(-4px);
+  border-color: #ff6413;
+  box-shadow: 0 22px 50px rgba(255, 100, 19, 0.35);
+}
+
+.quickThumbWrap {
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1.5px solid #fed7aa;
+}
+
+.quickThumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.quickText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.quickBadge {
+  align-self: flex-start;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  color: #c2410c;
+}
+
+.quickText strong {
+  font-size: 1.12rem;
+  font-weight: 850;
+  color: #111827;
+}
+
+.quickCuisine {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ff6413;
+}
+
+.quickAddr {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: #4b5563;
+}
+
+.quickArrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #ff6413;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.quickPickCard:hover .quickArrow {
+  transform: translateX(3px);
+  background: #e85506;
+}
+
+.heroContactStrip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.84);
+  padding-top: 8px;
+}
+
+.heroPhoneLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fed7aa;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.heroPhoneLink:hover {
+  color: #ffffff;
+}
+
+.dotSep {
+  opacity: 0.45;
+}
+
+/* 2. Detailed Kitchen Showcase */
+.kitchensSection {
+  padding: 60px 0 48px;
+  background: linear-gradient(180deg, #fffaf5 0%, #fff4e8 100%);
+}
+
+.sectionHeader {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 36px;
+}
+
+.sectionTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #fff0e6;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  margin-bottom: 10px;
+}
+
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-weight: 900;
+  color: #111827;
+}
+
+.sectionDesc {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.cardsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.kitchenCard {
+  background: #ffffff;
+  border: 1.5px solid #fed7aa;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 34px rgba(17, 24, 39, 0.07);
+  transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+.kitchenCard:hover {
+  transform: translateY(-4px);
+  border-color: #ff6413;
+  box-shadow: 0 18px 44px rgba(255, 100, 19, 0.14);
+}
+
+.kitchenCardActive {
+  border: 2px solid #ff6413;
+}
+
+.cardMedia {
+  position: relative;
+  height: 250px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #1c1917;
+}
+
+.cardImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.kitchenCard:hover .cardImg {
+  transform: scale(1.06);
+}
+
+.cardMediaGradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(17, 24, 39, 0.35) 0%,
+    rgba(17, 24, 39, 0.1) 42%,
+    rgba(17, 24, 39, 0.85) 100%
+  );
+}
+
+.cardMediaTop {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardBadge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 247, 237, 0.95);
+  border: 1px solid #fdba74;
+  color: #c2410c;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.activeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.cardMediaBottom {
+  position: absolute;
+  bottom: 16px;
+  left: 20px;
+  right: 20px;
+}
+
+.cardTitle {
+  margin: 0 0 3px;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.cardCuisine {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #fed7aa;
+}
+
+.cardContent {
+  padding: 22px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.cardTagline {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: #4b5563;
+}
+
+.infoBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 15px;
+  background: #fffaf5;
+  border: 1px solid #ffedd5;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.infoRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: #374151;
+  line-height: 1.4;
+}
+
+.infoIcon {
+  color: #ff6413;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.highlightsList {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.highlightsList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: #1f2937;
+}
+
+.checkIcon {
+  color: #16a34a;
+  flex-shrink: 0;
+}
+
+.cardBtnRow {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 10px;
+}
+
+.enterBtn {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  font-size: 0.88rem;
+}
+
+.menuBtn {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #fdba74;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.menuBtn:hover {
+  background: #ffedd5;
+  border-color: #ff6413;
+}
+
+/* 3. Steps Strip */
+.stepsSection {
+  padding: 44px 0 60px;
+  background: #ffffff;
+  border-top: 1px solid #f3e4d6;
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.stepCard {
+  position: relative;
+  background: #fffaf5;
+  border: 1.5px solid #fed7aa;
+  border-radius: 18px;
+  padding: 22px 20px;
+}
+
+.stepIconWrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ff6413;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.stepNum {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: rgba(255, 100, 19, 0.2);
+}
+
+.stepCard h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 850;
+  color: #111827;
+}
+
+.stepCard p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #4b5563;
+}
+
+@media (max-width: 860px) {
+  .quickPickGrid,
+  .cardsGrid,
+  .stepsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .heroSection {
+    padding: 40px 0 46px;
+  }
+
+  .cardBtnRow {
+    grid-template-columns: 1fr;
+  }
+}

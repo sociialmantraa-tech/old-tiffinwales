@@ -1,5 +1,5 @@
 import React from 'react';
-import { LocationsSelectorSection } from '@/components/LocationsSelectorSection';
+import { LocationLandingPage } from '@/components/LocationLandingPage';
 
 export const metadata = {
   title: 'Kitchen Locations | Tiffin Wales Cambridge & Chelmsford, MA',
@@ -8,9 +8,5 @@ export const metadata = {
 };
 
 export default function LocationsPage() {
-  return (
-    <div style={{ minHeight: '70vh', background: '#fffaf5' }}>
-      <LocationsSelectorSection />
-    </div>
-  );
+  return <LocationLandingPage />;
 }

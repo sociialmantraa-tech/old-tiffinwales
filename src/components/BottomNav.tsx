@@ -9,7 +9,8 @@ import styles from './BottomNav.module.css';
 
 export const BottomNav = () => {
   const pathname = usePathname() || '';
-  const { cartCount, isCartOpen, setIsCartOpen, subscription } = useCart();
+  const { cartCount, isCartOpen, setIsCartOpen, subscription, selectedLocationSlug } = useCart();
+  const isChelmsford = selectedLocationSlug === 'chelmsford';
 
   // Close cart drawer whenever user changes page/route
   useEffect(() => {
@@ -19,8 +20,10 @@ export const BottomNav = () => {
   // Normalize path without trailing slash for exact matching
   const cleanPath = pathname ? pathname.replace(/\/$/, '') || '/' : '/';
 
-  const isHomeActive = cleanPath === '/' && !isCartOpen;
-  const isTiffinActive = (cleanPath === '/tiffin' || cleanPath.startsWith('/tiffin')) && !isCartOpen;
+  const isHomeActive = cleanPath === '/home' && !isCartOpen;
+  const isTiffinActive =
+    (cleanPath === '/tiffin' || cleanPath.startsWith('/tiffin') || cleanPath === '/chelmsford' || cleanPath.startsWith('/chelmsford')) &&
+    !isCartOpen;
   const isMenuActive = (cleanPath === '/menu' || cleanPath.startsWith('/menu')) && !isCartOpen;
   const isCartActive = isCartOpen || cleanPath === '/cart';
   const isAccountActive = (cleanPath === '/account' || cleanPath.startsWith('/account')) && !isCartOpen;
@@ -30,7 +33,7 @@ export const BottomNav = () => {
       <div className={styles.navContainer}>
         {/* 1. Home */}
         <Link
-          href="/"
+          href="/home"
           className={`${styles.navItem} ${isHomeActive ? styles.active : ''}`}
           onClick={() => setIsCartOpen(false)}
         >
@@ -42,7 +45,7 @@ export const BottomNav = () => {
 
         {/* 2. Tiffin Plans */}
         <Link
-          href="/tiffin"
+          href={isChelmsford ? '/chelmsford' : '/tiffin'}
           className={`${styles.navItem} ${isTiffinActive ? styles.active : ''}`}
           onClick={() => setIsCartOpen(false)}
         >

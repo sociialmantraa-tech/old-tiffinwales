@@ -29,7 +29,7 @@ export const Footer = () => {
       <div className={`tw-container ${styles.footerContainer}`}>
         {/* Col 1: Brand & Bio */}
         <div className={styles.brandCol}>
-          <Link href="/" className={styles.logo}>
+          <Link href="/home" className={styles.logo}>
             <div className={styles.logoGlowRing}>
               <Image
                 src="/logo.png"
@@ -161,9 +161,15 @@ export const Footer = () => {
           </h4>
           <ul className={styles.linkList}>
             <li>
-              <Link href="/">
+              <Link href="/home">
                 <ChevronRight size={13} className={styles.linkArrow} />
                 <span>Home</span>
+              </Link>
+            </li>
+            <li>
+              <Link href="/">
+                <ChevronRight size={13} className={styles.linkArrow} />
+                <span>Change Kitchen Location</span>
               </Link>
             </li>
             <li>
