@@ -215,8 +215,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const savedLocation = localStorage.getItem('tiffinwales_location');
       const sessionPicked = sessionStorage.getItem('tw_session_location_picked') === '1';
       const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+      const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
 
-      if (currentPath.startsWith('/chelmsford') || currentPath.startsWith('/product/jb-')) {
+      if (normalizedPath === '/') {
+        // Whenever the base URL (/) is opened, always show location selection first
+        if (isValidLocationSlug(savedLocation)) {
+          setSelectedLocationSlugState(savedLocation);
+        }
+        setHasConfirmedLocation(false);
+        setIsLocationModalOpen(true);
+      } else if (currentPath.startsWith('/chelmsford') || currentPath.startsWith('/product/jb-')) {
         setSelectedLocationSlugState('chelmsford');
         setHasConfirmedLocation(true);
         setIsLocationModalOpen(false);

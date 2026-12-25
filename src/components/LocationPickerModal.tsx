@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
@@ -18,6 +18,15 @@ export const LocationPickerModal: React.FC = () => {
     setSelectedLocation,
     closeLocationModal,
   } = useCart();
+
+  useEffect(() => {
+    if (!isLocationModalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isLocationModalOpen]);
 
   if (!isLocationModalOpen) return null;
 
