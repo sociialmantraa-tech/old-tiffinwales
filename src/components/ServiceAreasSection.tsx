@@ -3,13 +3,16 @@
 import React from 'react';
 import { MapPin, Truck, Store, Clock } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './ServiceAreasSection.module.css';
 
 export const ServiceAreasSection = () => {
   const { selectedLocationSlug, selectedLocation } = useCart();
+  const siteConfig = useSiteConfig();
   const isChelmsford = selectedLocationSlug === 'chelmsford';
+  const activeLoc = siteConfig.locations.find((l) => l.slug === selectedLocationSlug) || selectedLocation;
 
-  const zones = isChelmsford
+  const defaultZones = isChelmsford
     ? [
         {
           title: 'Chelmsford & North Chelmsford',
@@ -63,6 +66,8 @@ export const ServiceAreasSection = () => {
         },
       ];
 
+  const zones = siteConfig.serviceAreas?.[selectedLocationSlug] || defaultZones;
+
   return (
     <section className={styles.section} id="service-areas">
       <div className={styles.bgOverlay}></div>
@@ -104,16 +109,16 @@ export const ServiceAreasSection = () => {
             </div>
             <div>
               <span className={styles.pickupTag}>Store Pick-up Available</span>
-              <h3 className={styles.pickupAddress}>{selectedLocation.fullAddress}</h3>
+              <h3 className={styles.pickupAddress}>{activeLoc.fullAddress}</h3>
               <p className={styles.pickupHours}>
-                <Clock size={16} /> {selectedLocation.hours}
-                {selectedLocation.closedNote ? ` • ${selectedLocation.closedNote}` : ''}
+                <Clock size={16} /> {activeLoc.hours}
+                {activeLoc.closedNote ? ` • ${activeLoc.closedNote}` : ''}
               </p>
             </div>
           </div>
           <div className={styles.pickupRight}>
             <a
-              href={`https://maps.google.com/?q=${encodeURIComponent(selectedLocation.fullAddress)}`}
+              href={`https://maps.google.com/?q=${encodeURIComponent(activeLoc.fullAddress)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-outline"

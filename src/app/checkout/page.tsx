@@ -20,14 +20,17 @@ import {
 } from 'lucide-react';
 import { calculateDeliveryFee } from '@/lib/delivery';
 import { getLocationBySlug } from '@/lib/locations';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './checkout.module.css';
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart, clearCart, activateDemoPlan, cartTotal, addOrder, selectedLocationSlug, cartLocationSlug } = useCart();
+  const siteConfig = useSiteConfig();
 
   const activeKitchenSlug = cartLocationSlug || selectedLocationSlug;
-  const activeKitchen = getLocationBySlug(activeKitchenSlug);
+  const activeKitchen =
+    siteConfig.locations.find((l) => l.slug === activeKitchenSlug) || getLocationBySlug(activeKitchenSlug);
 
   // Determine initial delivery mode from cart item customization if available
   const initialMode = cart.some(i => i.customization?.deliveryType === 'pickup') ? 'pickup' : 'delivery';
@@ -147,10 +150,12 @@ export default function CheckoutPage() {
       state: formData.state,
       zipCode: formData.zipCode
     },
-    activeKitchenSlug
+    activeKitchenSlug,
+    siteConfig.deliveryPricing
   );
   const deliveryFee = deliveryInfo.deliveryFee;
-  const estimatedTax = cartTotal * 0.0625;
+  const taxRatePercent = siteConfig.deliveryPricing?.taxRatePercent ?? 6.25;
+  const estimatedTax = cartTotal * (taxRatePercent / 100);
   const grandTotal = cartTotal + deliveryFee + estimatedTax;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -687,7 +692,7 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className={styles.calcRow}>
-                  <span>Estimated Tax (6.25%)</span>
+                  <span>Estimated Tax ({taxRatePercent}%)</span>
                   <strong style={{ color: '#111827' }}>${estimatedTax.toFixed(2)}</strong>
                 </div>
 

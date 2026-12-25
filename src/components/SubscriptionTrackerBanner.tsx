@@ -3,11 +3,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import { MapPin, Phone, Calendar, ArrowRight } from 'lucide-react';
 import styles from './SubscriptionTrackerBanner.module.css';
 
 export const SubscriptionTrackerBanner = () => {
   const { subscription, selectedLocation, openLocationModal } = useCart();
+  const siteConfig = useSiteConfig();
+  const activeLoc = siteConfig.locations.find((l) => l.slug === selectedLocation.slug) || selectedLocation;
 
   return (
     <div className={styles.topBanner}>
@@ -28,12 +31,12 @@ export const SubscriptionTrackerBanner = () => {
         >
           <MapPin size={13} className={styles.icon} />
           <span className={styles.desktopAddress}>
-            {selectedLocation.fullAddress}
-            {selectedLocation.closedNote ? ` • ${selectedLocation.closedNote}` : ''}
+            {activeLoc.fullAddress}
+            {activeLoc.closedNote ? ` • ${activeLoc.closedNote}` : ''}
             <strong style={{ marginLeft: '8px', textDecoration: 'underline', opacity: 0.92 }}>Change Location</strong>
           </span>
           <span className={styles.mobileAddress}>
-            {selectedLocation.shortName} • <u>Change</u>
+            {activeLoc.shortName} • <u>Change</u>
           </span>
         </button>
 

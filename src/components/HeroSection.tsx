@@ -4,11 +4,14 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './HeroSection.module.css';
 
 export const HeroSection = () => {
   const { selectedLocationSlug } = useCart();
+  const siteConfig = useSiteConfig();
   const isChelmsford = selectedLocationSlug === 'chelmsford';
+  const heroData = siteConfig.hero[selectedLocationSlug] || siteConfig.hero.cambridge;
   return (
     <section className={styles.heroSection}>
       {/* Decorative Floating Culinary Elements */}
@@ -42,40 +45,21 @@ export const HeroSection = () => {
           {/* Left Column: Heading, Subtitle, CTAs & Live Trust Badge */}
           <div className={styles.leftCol}>
             <h1 className={styles.heroTitle}>
-              {isChelmsford ? (
-                <>
-                  <span className={styles.titleLine}>Pure Veg Tiffin Service in</span>
-                  <span className={`${styles.titleLine} ${styles.highlightCity}`}>Chelmsford, Massachusetts</span>
-                </>
-              ) : (
-                <>
-                  <span className={styles.titleLine}>Indian Tiffin Service in Cambridge</span>
-                  <span className={`${styles.titleLine} ${styles.highlightCity}`}>Boston, Massachusetts</span>
-                </>
-              )}
+              <span className={styles.titleLine}>{heroData.titleLine1}</span>
+              <span className={`${styles.titleLine} ${styles.highlightCity}`}>{heroData.titleHighlight}</span>
             </h1>
 
-            <p className={styles.heroSubtitle}>
-              {isChelmsford
-                ? 'Fresh Homemade Pure Veg Tiffins, Weekly 5-Tiffins ($70), Butter Vada Pav, Dabeli & Street Food from 90 Drum Hill Rd, Chelmsford.'
-                : 'Fresh Homemade Indian Meals Delivered Daily across Harvard, MIT, Cambridge & Boston.'}
-            </p>
+            <p className={styles.heroSubtitle}>{heroData.subtitle}</p>
 
             {/* Action Buttons */}
             <div className={styles.ctaRow}>
-              <Link href={isChelmsford ? '/chelmsford' : '/tiffin'} className={styles.heroBtnPrimary}>
-                <span>Order Now</span>
+              <Link href={heroData.primaryBtnLink} className={styles.heroBtnPrimary}>
+                <span>{heroData.primaryBtnText}</span>
                 <ArrowRight size={16} />
               </Link>
-              {isChelmsford ? (
-                <Link href="/menu" className={styles.heroBtnSecondary}>
-                  <span>Snacks &amp; Add-Ons</span>
-                </Link>
-              ) : (
-                <Link href="/#weekly-menu" className={styles.heroBtnSecondary}>
-                  <span>Explore Weekly Menu</span>
-                </Link>
-              )}
+              <Link href={heroData.secondaryBtnLink} className={styles.heroBtnSecondary}>
+                <span>{heroData.secondaryBtnText}</span>
+              </Link>
             </div>
 
             {/* Authentic Live Site Trust Badge */}
@@ -94,7 +78,7 @@ export const HeroSection = () => {
           <div className={styles.rightCol}>
             <div className={styles.heroImageCard}>
               <img
-                src={isChelmsford ? '/locations/chelmsford-kitchen.webp' : '/hero-food-authentic.webp'}
+                src={heroData.heroImage}
                 alt={
                   isChelmsford
                     ? 'Tiffin Wales Chelmsford Pure Veg Tiffins, Butter Vada Pav & Street Food'

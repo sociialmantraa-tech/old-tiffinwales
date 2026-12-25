@@ -4,7 +4,8 @@ import React, { useEffect } from 'react';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { KITCHEN_LOCATIONS, KitchenLocation } from '@/lib/locations';
+import { useSiteConfig } from '@/context/SiteConfigContext';
+import { KitchenLocation } from '@/lib/locations';
 import { MapPin, Clock, ArrowRight, X, CheckCircle2 } from 'lucide-react';
 import styles from './LocationPickerModal.module.css';
 
@@ -18,6 +19,7 @@ export const LocationPickerModal: React.FC = () => {
     setSelectedLocation,
     closeLocationModal,
   } = useCart();
+  const siteConfig = useSiteConfig();
 
   useEffect(() => {
     if (!isLocationModalOpen) return;
@@ -76,7 +78,7 @@ export const LocationPickerModal: React.FC = () => {
               height={46}
               className={styles.logoImg}
             />
-            <span className={styles.brandName}>TIFFIN WALES</span>
+            <span className={styles.brandName}>{siteConfig.branding.brandName}</span>
           </div>
           <h2 id="select-location-title" className={styles.title}>
             Select Your Kitchen Location
@@ -87,7 +89,7 @@ export const LocationPickerModal: React.FC = () => {
         </div>
 
         <div className={styles.cardsGrid}>
-          {KITCHEN_LOCATIONS.map((loc) => {
+          {siteConfig.locations.map((loc) => {
             const isActive = hasConfirmedLocation && selectedLocationSlug === loc.slug;
             return (
               <button

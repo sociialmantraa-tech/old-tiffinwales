@@ -3,7 +3,8 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
-import { KITCHEN_LOCATIONS, KitchenLocation } from '@/lib/locations';
+import { useSiteConfig } from '@/context/SiteConfigContext';
+import { KitchenLocation } from '@/lib/locations';
 import { MapPin, Clock, Phone, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import styles from './LocationsSelectorSection.module.css';
 
@@ -14,6 +15,7 @@ interface LocationsSelectorSectionProps {
 export const LocationsSelectorSection: React.FC<LocationsSelectorSectionProps> = ({ compact = false }) => {
   const router = useRouter();
   const { selectedLocationSlug, setSelectedLocation } = useCart();
+  const siteConfig = useSiteConfig();
 
   const handleChooseKitchen = (loc: KitchenLocation) => {
     setSelectedLocation(loc.slug);
@@ -35,7 +37,7 @@ export const LocationsSelectorSection: React.FC<LocationsSelectorSectionProps> =
         </div>
 
         <div className={styles.grid}>
-          {KITCHEN_LOCATIONS.map((loc) => {
+          {siteConfig.locations.map((loc) => {
             const isSelected = selectedLocationSlug === loc.slug;
             return (
               <div

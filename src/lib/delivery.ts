@@ -1,6 +1,16 @@
 import { CartItem } from './types';
 import { LocationSlug, getLocationBySlug } from './locations';
 
+export interface CustomDeliveryRates {
+  tier1MaxMiles?: number;
+  tier1Rate?: number;
+  tier2MaxMiles?: number;
+  tier2Rate?: number;
+  tier3MaxMiles?: number;
+  tier3Rate?: number;
+  tier4Rate?: number;
+}
+
 /**
  * TIFFIN WALES - SMART DISTANCE-BASED DELIVERY PRICE ENGINE
  * Configured from WooCommerce WooReer Settings:
@@ -246,7 +256,8 @@ function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number):
  */
 export function getDistanceAndRate(
   location?: DeliveryLocation,
-  kitchenSlug: LocationSlug = 'cambridge'
+  kitchenSlug: LocationSlug = 'cambridge',
+  customRates?: CustomDeliveryRates
 ): DistanceResult {
   const kitchen = getLocationBySlug(kitchenSlug);
   const rawZip = String(location?.zipCode || '').trim();
@@ -311,21 +322,29 @@ export function getDistanceAndRate(
   // Do not block Chelmsford orders on 15-mile cutoff
   const isOutOfRange = false;
 
-  // Determine Daily Rate and Zone based on distance tiers
-  let dailyRate = 5.00;
-  let zoneName = 'Core Radius (0–3 mi)';
+  const t1Max = customRates?.tier1MaxMiles ?? 3.0;
+  const t1Rate = customRates?.tier1Rate ?? 5.0;
+  const t2Max = customRates?.tier2MaxMiles ?? 5.0;
+  const t2Rate = customRates?.tier2Rate ?? 8.0;
+  const t3Max = customRates?.tier3MaxMiles ?? 10.0;
+  const t3Rate = customRates?.tier3Rate ?? 12.0;
+  const t4Rate = customRates?.tier4Rate ?? 16.0;
 
-  if (distanceMiles <= 3.0) {
-    dailyRate = 5.00;
-    zoneName = 'Core Radius (0–3 mi)';
-  } else if (distanceMiles <= 5.0) {
-    dailyRate = 8.00;
-    zoneName = 'Inner Metro (3–5 mi)';
-  } else if (distanceMiles <= 10.0) {
-    dailyRate = 12.00;
-    zoneName = 'Outer Metro (5–10 mi)';
+  // Determine Daily Rate and Zone based on distance tiers
+  let dailyRate = t1Rate;
+  let zoneName = `Core Radius (0–${t1Max} mi)`;
+
+  if (distanceMiles <= t1Max) {
+    dailyRate = t1Rate;
+    zoneName = `Core Radius (0–${t1Max} mi)`;
+  } else if (distanceMiles <= t2Max) {
+    dailyRate = t2Rate;
+    zoneName = `Inner Metro (${t1Max}–${t2Max} mi)`;
+  } else if (distanceMiles <= t3Max) {
+    dailyRate = t3Rate;
+    zoneName = `Outer Metro (${t2Max}–${t3Max} mi)`;
   } else {
-    dailyRate = 16.00;
+    dailyRate = t4Rate;
     zoneName = 'Extended Metro Zone';
   }
 
@@ -346,7 +365,8 @@ export function calculateDeliveryFee(
   cart: CartItem[],
   deliveryMode: 'pickup' | 'delivery',
   location?: DeliveryLocation,
-  kitchenSlug: LocationSlug = 'cambridge'
+  kitchenSlug: LocationSlug = 'cambridge',
+  customRates?: CustomDeliveryRates
 ): DeliveryCalculationResult {
   const kitchen = getLocationBySlug(kitchenSlug);
 
@@ -366,7 +386,8 @@ export function calculateDeliveryFee(
 
   const { distanceMiles, dailyRate, zoneName, matchedArea, isOutOfRange, maxDistance } = getDistanceAndRate(
     location,
-    kitchenSlug
+    kitchenSlug,
+    customRates
   );
 
   if (isOutOfRange) {

@@ -14,11 +14,15 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './Footer.module.css';
 
 export const Footer = () => {
   const { selectedLocationSlug, selectedLocation } = useCart();
+  const siteConfig = useSiteConfig();
   const isChelmsford = selectedLocationSlug === 'chelmsford';
+  const activeLoc = siteConfig.locations.find((l) => l.slug === selectedLocationSlug) || selectedLocation;
+  const b = siteConfig.branding;
   return (
     <footer className={styles.footer}>
       {/* Main Footer Content */}
@@ -36,15 +40,13 @@ export const Footer = () => {
               />
             </div>
             <div className={styles.logoTextWrapper}>
-              <span className={styles.logoText}>TIFFIN WALES</span>
-              <span className={styles.logoTagline}>Homestyle Indian Meals</span>
+              <span className={styles.logoText}>{b.brandName}</span>
+              <span className={styles.logoTagline}>{b.brandTagline}</span>
             </div>
           </Link>
 
           <p className={styles.brandDesc}>
-            {isChelmsford
-              ? 'Authentic Pure Vegetarian Indian tiffin & street food kitchen serving Chelmsford, Lowell, Billerica, Westford & surrounding communities. Fresh daily cooking with zero preservatives.'
-              : 'Authentic, homestyle Indian meal delivery serving Cambridge, Harvard, MIT, Boston, and surrounding university quarters. Fresh daily cooking with zero preservatives.'}
+            {isChelmsford ? b.chelmsfordBio : b.cambridgeBio}
           </p>
 
           <div className={styles.ratingBadge}>
@@ -53,12 +55,12 @@ export const Footer = () => {
                 <Star key={i} size={14} className={styles.starIcon} fill="#ff6413" color="#ff6413" />
               ))}
             </div>
-            <span><strong>4.9/5 Rating</strong> • 500+ Happy Diners</span>
+            <span>{b.ratingText}</span>
           </div>
 
           <div className={styles.socialRow}>
             <a 
-              href="https://instagram.com" 
+              href={b.instagramUrl} 
               target="_blank" 
               rel="noopener noreferrer" 
               className={`${styles.socialBtn} ${styles.instagramBtn}`}
@@ -72,7 +74,7 @@ export const Footer = () => {
               <span>Instagram</span>
             </a>
             <a 
-              href="https://facebook.com" 
+              href={b.facebookUrl} 
               target="_blank" 
               rel="noopener noreferrer" 
               className={`${styles.socialBtn} ${styles.facebookBtn}`}
@@ -199,7 +201,7 @@ export const Footer = () => {
               </div>
               <div>
                 <strong>Kitchen &amp; Pickup Counter</strong>
-                <p>{selectedLocation.fullAddress}</p>
+                <p>{activeLoc.fullAddress}</p>
               </div>
             </div>
 
@@ -209,17 +211,8 @@ export const Footer = () => {
               </div>
               <div>
                 <strong>{isChelmsford ? 'Open : Mon–Tue & Thu–Sun' : 'Open : Monday to Sunday'}</strong>
-                {isChelmsford ? (
-                  <>
-                    <p>Mon, Tue, Sun: 12:00 PM – 9:00 PM</p>
-                    <p>Thu–Sat: 12:00 PM – 10:00 PM • Wed: CLOSED</p>
-                  </>
-                ) : (
-                  <>
-                    <p>Morning 11:00 AM – 03:00 PM</p>
-                    <p>Evening 5:00 PM - 10:00 PM</p>
-                  </>
-                )}
+                <p>{activeLoc.hours}</p>
+                {activeLoc.closedNote && <p>{activeLoc.closedNote}</p>}
               </div>
             </div>
 
@@ -229,7 +222,7 @@ export const Footer = () => {
               </div>
               <div>
                 <strong>Order Support &amp; WhatsApp</strong>
-                <p>{selectedLocation.phone}</p>
+                <p>{activeLoc.phone}</p>
               </div>
             </div>
           </div>
@@ -240,7 +233,7 @@ export const Footer = () => {
       <div className={styles.bottomBar}>
         <div className={`tw-container ${styles.bottomContainer}`}>
           <div className={styles.copyrightText}>
-            © {new Date().getFullYear()} <strong>Tiffin Wales</strong>. All rights reserved.
+            © {new Date().getFullYear()} <strong>{b.copyrightText}</strong>
           </div>
         </div>
       </div>

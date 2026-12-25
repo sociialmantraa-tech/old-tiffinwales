@@ -3,12 +3,14 @@
 import React, { useState, useEffect } from 'react';
 import { WEEKLY_ROTATION_DATA } from '@/lib/weekly-rotation-data';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './WeeklyMenuSection.module.css';
 
 const DAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export const WeeklyMenuSection = () => {
   const { selectedLocationSlug } = useCart();
+  const siteConfig = useSiteConfig();
   const [activeCategory, setActiveCategory] = useState<'veg' | 'nonveg' | 'mix'>('veg');
   const [tooltip, setTooltip] = useState<{
     visible: boolean;
@@ -49,7 +51,7 @@ export const WeeklyMenuSection = () => {
     setTooltip((prev) => ({ ...prev, visible: false }));
   };
 
-  const currentWeeks = WEEKLY_ROTATION_DATA[activeCategory] || [];
+  const currentWeeks = siteConfig.weeklyMenu?.[activeCategory] || WEEKLY_ROTATION_DATA[activeCategory] || [];
 
   return (
     <section className={styles.menuSection} id="weekly-menu">

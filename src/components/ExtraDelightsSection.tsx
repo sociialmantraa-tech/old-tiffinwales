@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
+import { useSiteConfig } from '@/context/SiteConfigContext';
 import styles from './ExtraDelightsSection.module.css';
 
 interface AddonCard {
@@ -103,8 +104,11 @@ const CHELMSFORD_ADDON_CARDS: AddonCard[] = [
 
 export const ExtraDelightsSection: React.FC = () => {
   const { selectedLocationSlug } = useCart();
+  const siteConfig = useSiteConfig();
   const isChelmsford = selectedLocationSlug === 'chelmsford';
-  const cards = isChelmsford ? CHELMSFORD_ADDON_CARDS : CAMBRIDGE_ADDON_CARDS;
+  const cards =
+    siteConfig.extraDelights[selectedLocationSlug] ||
+    (isChelmsford ? CHELMSFORD_ADDON_CARDS : CAMBRIDGE_ADDON_CARDS);
 
   return (
     <section className={styles.section} id="extra-delights">

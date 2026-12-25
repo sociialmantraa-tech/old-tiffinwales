@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
+import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import { getSiteConfig } from "@/lib/site-config";
 import { SubscriptionTrackerBanner } from "@/components/SubscriptionTrackerBanner";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -45,11 +47,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const siteConfig = await getSiteConfig();
+
   return (
     <html lang="en">
       <head>
@@ -60,20 +64,22 @@ export default function RootLayout({
         <meta name="theme-color" content="#ff6413" />
       </head>
       <body>
-        <CartProvider>
-          <Suspense fallback={null}>
-            <NavigationProgressBar />
-          </Suspense>
-          <SubscriptionTrackerBanner />
-          <Navbar />
-          <main>{children}</main>
-          <Footer />
-          <CartDrawer />
-          <LocationPickerModal />
-          <LocationSwitchModal />
-          <WhatsAppButton />
-          <BottomNav />
-        </CartProvider>
+        <SiteConfigProvider initialConfig={siteConfig}>
+          <CartProvider>
+            <Suspense fallback={null}>
+              <NavigationProgressBar />
+            </Suspense>
+            <SubscriptionTrackerBanner />
+            <Navbar />
+            <main>{children}</main>
+            <Footer />
+            <CartDrawer />
+            <LocationPickerModal />
+            <LocationSwitchModal />
+            <WhatsAppButton />
+            <BottomNav />
+          </CartProvider>
+        </SiteConfigProvider>
       </body>
     </html>
   );
