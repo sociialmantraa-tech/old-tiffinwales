@@ -67,7 +67,8 @@ export const Navbar = () => {
     return current === target || current.startsWith(target + '/');
   };
 
-  const isChelmsford = selectedLocationSlug === 'chelmsford';
+  const isChelmsford =
+    selectedLocationSlug === 'chelmsford' || Boolean(pathname?.startsWith('/chelmsford'));
 
   const orderExtrasChildren = isChelmsford
     ? [
