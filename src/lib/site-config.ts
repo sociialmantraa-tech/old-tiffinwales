@@ -191,7 +191,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
         title: 'Chaas & Lassi',
         subtitle: 'Refreshing homemade Masala Chaas, Sweet Lassi, and Alphonso Mango Lassi.',
         icon: '🥤',
-        image: 'https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi.webp',
+        image: 'https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi-new.webp',
         link: '/menu?category=Drinks',
       },
       {

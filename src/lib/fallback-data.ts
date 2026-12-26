@@ -3469,9 +3469,9 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Rich Alphonso mango pulp blended smoothly with fresh yogurt.",
     "shortDescription": "Rich Alphonso mango pulp blended smoothly with fresh yogurt.",
     "images": [
-      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi.webp"
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi-new.webp"
     ],
-    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi.webp",
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-mango-lassi-new.webp",
     "categories": [
       "Drinks",
       "Location: Chelmsford"
@@ -3498,9 +3498,9 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Chilled canned soft drinks (Coke, Diet Coke, Sprite, Thums Up, or Limca).",
     "shortDescription": "Chilled canned soft drinks (Coke, Diet Coke, Sprite, Thums Up, or Limca).",
     "images": [
-      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-soft-drinks.webp"
+      "https://tiffinwales.com/wp-content/uploads/2026/12/jb-soft-drinks-new.webp"
     ],
-    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-soft-drinks.webp",
+    "primaryImage": "https://tiffinwales.com/wp-content/uploads/2026/12/jb-soft-drinks-new.webp",
     "categories": [
       "Drinks",
       "Location: Chelmsford"
