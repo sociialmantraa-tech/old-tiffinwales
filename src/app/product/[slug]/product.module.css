@@ -1661,16 +1661,22 @@
 
 /* ============================================================
    CHELMSFORD, MA PURE VEG TIFFIN CUSTOMIZER STYLES
+   (Unified Tiffin Wales Brand Orange Palette)
    ============================================================ */
+.chelmsfordInlineIcon {
+  color: var(--tw-orange);
+  flex-shrink: 0;
+}
+
 .chelmsfordLocationBadge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: #ecfdf5;
-  border: 1.5px solid #6ee7b7;
-  color: #065f46;
+  background: #fff7ed;
+  border: 1.5px solid #fdba74;
+  color: #c2410c;
   font-size: 0.78rem;
   font-weight: 800;
   margin-bottom: 8px;
@@ -1679,10 +1685,10 @@
 
 .chelmsfordDishBox {
   background: #ffffff;
-  border: 1.5px solid #e5e7eb;
-  border-radius: 16px;
+  border: 1.5px solid #fed7aa;
+  border-radius: 14px;
   padding: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 14px rgba(255, 100, 19, 0.05);
 }
 
 .chelmsfordDishHeader {
@@ -1692,7 +1698,7 @@
   gap: 12px;
   padding-bottom: 12px;
   margin-bottom: 12px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid #ffedd5;
 }
 
 .chelmsfordDishTitleWrap {
@@ -1705,7 +1711,7 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: #065f46;
+  background: var(--tw-orange);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1715,7 +1721,7 @@
 
 .chelmsfordDishHeading {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 800;
   color: #111827;
 }
@@ -1731,9 +1737,9 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 3px solid #d1fae5;
-  background: #f0fdf4;
-  color: #065f46;
+  border: 2.5px solid #fed7aa;
+  background: #fff7ed;
+  color: #c2410c;
   font-size: 0.8rem;
   font-weight: 900;
   display: flex;
@@ -1744,8 +1750,8 @@
 }
 
 .chelmsfordCounterDone {
-  background: #065f46;
-  border-color: #10b981;
+  background: var(--tw-orange);
+  border-color: var(--tw-orange-dark);
   color: #ffffff;
 }
 
@@ -1760,21 +1766,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 14px;
-  border-radius: 12px;
-  border: 1.5px solid #f1f5f9;
-  background: #fcfcfd;
+  padding: 10px 14px;
+  border-radius: 11px;
+  border: 1.5px solid #f3f4f6;
+  background: #ffffff;
   transition: all 0.16s ease;
 }
 
 .chelmsfordDishRow:hover {
-  border-color: #a7f3d0;
-  background: #f8fffc;
+  border-color: #fdba74;
+  background: #fffaf5;
 }
 
 .chelmsfordDishRowSelected {
-  border-color: #10b981;
-  background: #ecfdf5;
+  border-color: var(--tw-orange);
+  background: #fff7ed;
 }
 
 .chelmsfordDishLeft {
@@ -1788,7 +1794,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #cbd5e1;
+  border: 2px solid #d1d5db;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1799,8 +1805,8 @@
 }
 
 .chelmsfordRadioChecked {
-  background: #065f46;
-  border-color: #065f46;
+  background: var(--tw-orange);
+  border-color: var(--tw-orange);
 }
 
 .chelmsfordDishName {
@@ -1822,7 +1828,7 @@
   padding: 7px 16px;
   border-radius: 999px;
   border: none;
-  background: #065f46;
+  background: var(--tw-orange);
   color: #ffffff;
   font-size: 0.78rem;
   font-weight: 800;
@@ -1833,7 +1839,7 @@
 }
 
 .chelmsfordAddDishBtn:hover:not(:disabled) {
-  background: #047857;
+  background: var(--tw-orange-dark);
   transform: translateY(-1px);
 }
 
@@ -1847,7 +1853,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #065f46;
+  background: var(--tw-orange);
   color: #ffffff;
   border-radius: 999px;
   padding: 4px 8px;
@@ -1859,7 +1865,7 @@
   height: 24px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -1869,11 +1875,11 @@
 }
 
 .chelmsfordStepBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.36);
 }
 
 .chelmsfordStepBtn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 

@@ -752,7 +752,8 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
               <>
                 <div className={styles.headerInfo}>
                   <div className={styles.chelmsfordLocationBadge}>
-                    <span>🟢 Chelmsford, MA • 100% Pure Veg Kitchen (90 Drum Hill Rd)</span>
+                    <Leaf size={13} />
+                    <span>Chelmsford, MA • 100% Pure Veg Kitchen (90 Drum Hill Rd)</span>
                   </div>
                   <h1 className={styles.title}>{cleanText(product.name)}</h1>
                   <div className={styles.priceRow}>
@@ -781,7 +782,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                       >
                         <div className={styles.cardTopRow}>
                           <div className={styles.cardTitleWrap}>
-                            <span className={styles.cardIcon}>🏪</span>
+                            <Store size={15} className={styles.chelmsfordInlineIcon} />
                             <span>Store Pickup</span>
                           </div>
                           <span className={styles.cardTagFree}>FREE</span>
@@ -794,7 +795,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                       >
                         <div className={styles.cardTopRow}>
                           <div className={styles.cardTitleWrap}>
-                            <span className={styles.cardIcon}>🚚</span>
+                            <Truck size={15} className={styles.chelmsfordInlineIcon} />
                             <span>Doorstep Delivery</span>
                           </div>
                           <span className={styles.cardTagOneTime}>DISTANCE FEE</span>
@@ -820,7 +821,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                         >
                           <div className={styles.cardTopRow}>
                             <div className={styles.cardTitleWrap}>
-                              <span className={styles.cardIcon}>🫓</span>
+                              <Wheat size={15} className={styles.chelmsfordInlineIcon} />
                               <span>{b.label}</span>
                             </div>
                           </div>

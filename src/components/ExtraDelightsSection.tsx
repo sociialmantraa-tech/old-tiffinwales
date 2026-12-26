@@ -37,7 +37,7 @@ const CAMBRIDGE_ADDON_CARDS: AddonCard[] = [
     id: 'breads',
     title: 'Breads',
     subtitle: 'Add some Extra rotis, naan, parathas, and freshly prepared Indian breads served hot.',
-    icon: '🫓',
+    icon: '🥖',
     image: '/addons/breads.jpg',
     link: '/menu?category=Breads',
   },
