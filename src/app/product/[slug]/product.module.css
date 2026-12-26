@@ -1658,3 +1658,228 @@
     right: 0;
   }
 }
+
+/* ============================================================
+   CHELMSFORD, MA PURE VEG TIFFIN CUSTOMIZER STYLES
+   ============================================================ */
+.chelmsfordLocationBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1.5px solid #6ee7b7;
+  color: #065f46;
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+  width: fit-content;
+}
+
+.chelmsfordDishBox {
+  background: #ffffff;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+}
+
+.chelmsfordDishHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.chelmsfordDishTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.chelmsfordDishIconBox {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #065f46;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chelmsfordDishHeading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.chelmsfordDishSub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.chelmsfordCounterRing {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #d1fae5;
+  background: #f0fdf4;
+  color: #065f46;
+  font-size: 0.8rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.chelmsfordCounterDone {
+  background: #065f46;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.chelmsfordDishList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chelmsfordDishRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #f1f5f9;
+  background: #fcfcfd;
+  transition: all 0.16s ease;
+}
+
+.chelmsfordDishRow:hover {
+  border-color: #a7f3d0;
+  background: #f8fffc;
+}
+
+.chelmsfordDishRowSelected {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+
+.chelmsfordDishLeft {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.chelmsfordRadioCircle {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #ffffff;
+  color: #ffffff;
+  transition: all 0.16s ease;
+}
+
+.chelmsfordRadioChecked {
+  background: #065f46;
+  border-color: #065f46;
+}
+
+.chelmsfordDishName {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.25;
+}
+
+.chelmsfordDishCat {
+  display: block;
+  font-size: 0.72rem;
+  color: #6b7280;
+  font-weight: 600;
+}
+
+.chelmsfordAddDishBtn {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: none;
+  background: #065f46;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.16s ease;
+}
+
+.chelmsfordAddDishBtn:hover:not(:disabled) {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+.chelmsfordAddDishBtn:disabled {
+  background: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.chelmsfordStepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #065f46;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 4px 8px;
+  flex-shrink: 0;
+}
+
+.chelmsfordStepBtn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.chelmsfordStepBtn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.chelmsfordStepBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chelmsfordStepNum {
+  font-size: 0.84rem;
+  font-weight: 800;
+  min-width: 14px;
+  text-align: center;
+}

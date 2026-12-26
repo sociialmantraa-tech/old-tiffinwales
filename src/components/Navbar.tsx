@@ -152,7 +152,10 @@ export const Navbar = () => {
                     <div className={styles.dropdownInner}>
                       {link.children.map((child: any) => {
                         const ChildIcon = child.icon;
-                        const isCurrent = isLinkActive(child.href);
+                        const isLocationChild = Boolean(child.locationSlug);
+                        const isCurrent = isLocationChild
+                          ? child.locationSlug === selectedLocationSlug
+                          : isLinkActive(child.href);
                         return (
                           <Link
                             key={child.name}
@@ -164,8 +167,16 @@ export const Navbar = () => {
                             }}
                             className={`${styles.dropdownItem} ${isCurrent ? styles.dropdownItemActive : ''}`}
                           >
-                            <ChildIcon size={15} className={styles.dropdownItemIcon} />
-                            <span>{child.name}</span>
+                            <span className={styles.dropdownItemLeft}>
+                              <ChildIcon size={15} className={styles.dropdownItemIcon} />
+                              <span>{child.name}</span>
+                            </span>
+                            {isLocationChild && isCurrent && (
+                              <span className={styles.activeLocBadge}>
+                                <Check size={11} strokeWidth={3} />
+                                <span>Active</span>
+                              </span>
+                            )}
                           </Link>
                         );
                       })}
@@ -295,7 +306,10 @@ export const Navbar = () => {
                       <div className={styles.mobileSubLinks}>
                         {link.children.map((child: any) => {
                           const ChildIcon = child.icon;
-                          const isChildActive = pathname === child.href;
+                          const isLocationChild = Boolean(child.locationSlug);
+                          const isChildActive = isLocationChild
+                            ? child.locationSlug === selectedLocationSlug
+                            : pathname === child.href;
                           return (
                             <Link
                               key={child.name}
@@ -309,7 +323,13 @@ export const Navbar = () => {
                               className={`${styles.mobileSubLink} ${isChildActive ? styles.mobileSubActive : ''}`}
                             >
                               <ChildIcon size={13} className={styles.mobileSubIcon} />
-                              <span>{child.name}</span>
+                              <span style={{ flex: 1 }}>{child.name}</span>
+                              {isLocationChild && isChildActive && (
+                                <span className={styles.activeLocBadge}>
+                                  <Check size={10} strokeWidth={3} />
+                                  <span>Active</span>
+                                </span>
+                              )}
                             </Link>
                           );
                         })}

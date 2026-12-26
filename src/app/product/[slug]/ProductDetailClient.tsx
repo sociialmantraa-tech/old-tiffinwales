@@ -198,6 +198,33 @@ const NON_VEG_DISHES = [
   'Lamb Kadhai'
 ];
 
+const CHELMSFORD_VEG_CURRIES = [
+  'Veg Jalfrezi',
+  'Veg Kadhi',
+  'Veg Kolhapuri',
+  'Veg Korma',
+];
+
+const CHELMSFORD_PANEER_CURRIES = [
+  'Paneer Butter Masala',
+  'Paneer Tikka Masala',
+  'Kadai Paneer',
+  'Shahi Paneer',
+];
+
+const CHELMSFORD_ALL_DISHES = [...CHELMSFORD_VEG_CURRIES, ...CHELMSFORD_PANEER_CURRIES];
+
+const CHELMSFORD_BREAD_OPTIONS = [
+  { id: '2 Phulka Rotis', label: '2 Phulka Rotis', sub: 'Whole Wheat Soft Rotis' },
+  { id: '1 Butter Naan', label: '1 Butter Naan', sub: 'Fresh Tandoor Naan' },
+];
+
+const CHELMSFORD_SPICE_OPTIONS = [
+  { id: 'Mild', label: 'Mild', icon: '🌶️' },
+  { id: 'Medium', label: 'Medium', icon: '🌶️🌶️' },
+  { id: 'Hot', label: 'Hot', icon: '🔥' },
+];
+
 const SUBSCRIPTION_PLANS = [
   { id: '2-days-plan', label: '2-Day Plan', days: 2, price: 29.98, subtext: '2 Daily Scheduled Deliveries' },
   { id: '3-days-plan', label: '3-Day Plan', days: 3, price: 44.97, subtext: '3 Daily Scheduled Deliveries' },
@@ -282,17 +309,26 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
   const [isAdded, setIsAdded] = useState(false);
 
   // STRICT SEPARATION:
-  // 1. Subscription Meal Plans: 2, 3, 4, 5, 7 days meal packs or subscription slugs
-  const isSubscriptionPlan = product.slug === '2-days-meal' ||
+  // 0. Chelmsford, MA Kitchen Products (100% Pure Veg)
+  const isChelmsfordProduct =
+    product.slug.startsWith('jb-') || getPrimaryLocationForProduct(product) === 'chelmsford';
+  const isChelmsfordDailyTiffin = product.slug === 'jb-daily-tiffin';
+  const isChelmsfordWeeklyTiffin =
+    product.slug === 'jb-weekly-5-tiffins' || product.slug === 'jb-weekly-subscription-5-tiffins';
+  const isChelmsfordTiffin = isChelmsfordDailyTiffin || isChelmsfordWeeklyTiffin;
+
+  // 1. Boston Subscription Meal Plans: 2, 3, 4, 5, 7 days meal packs or subscription slugs
+  const isSubscriptionPlan = !isChelmsfordProduct && (
+                             product.slug === '2-days-meal' ||
                              product.slug === '3-days-meal' ||
                              product.slug === '4-days-meal' ||
                              product.slug === '5-days-meal' ||
                              product.slug === '7-days-meal' ||
                              product.slug.includes('subscription') ||
-                             product.slug.includes('meal-plan');
+                             product.slug.includes('meal-plan'));
 
-  // 2. Daily Tiffins: veg-tiffin, non-veg, veg-non-veg-tiffin, or other tiffin items that are not subscriptions
-  const isDailyTiffin = !isSubscriptionPlan && (
+  // 2. Boston Daily Tiffins: veg-tiffin, non-veg, veg-non-veg-tiffin, or other tiffin items that are not subscriptions
+  const isDailyTiffin = !isChelmsfordProduct && !isSubscriptionPlan && (
     product.slug === 'veg-tiffin' ||
     product.slug === 'non-veg' ||
     product.slug === 'veg-non-veg-tiffin' ||
@@ -333,9 +369,15 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
     product.slug.includes('non-veg') ? 'Non-Veg' : 'Veg'
   );
 
-  const initialImage = isSubscriptionPlan
+  const initialImage = isChelmsfordTiffin
+    ? '/locations/chelmsford-kitchen.webp'
+    : isChelmsfordProduct
+    ? (product.primaryImage || '/locations/chelmsford-kitchen.webp')
+    : isSubscriptionPlan
     ? (PLAN_IMAGES[initialSubPlanId] || product.primaryImage)
-    : (DIET_TIFFIN_IMAGES[product.slug.includes('non-veg-mix') || product.slug.includes('veg-non-veg') ? 'Veg & Non-Veg Mix' : product.slug.includes('non-veg') ? 'Non-Veg' : 'Veg'] || product.primaryImage);
+    : isDailyTiffin
+    ? (DIET_TIFFIN_IMAGES[product.slug.includes('non-veg-mix') || product.slug.includes('veg-non-veg') ? 'Veg & Non-Veg Mix' : product.slug.includes('non-veg') ? 'Non-Veg' : 'Veg'] || product.primaryImage)
+    : product.primaryImage;
 
   const [selectedImage, setSelectedImage] = useState<string>(initialImage);
   const [breadType, setBreadType] = useState<string>('Fresh Roti');
@@ -343,6 +385,60 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
   const [deliveryDate, setDeliveryDate] = useState<string>(getNextValidDeliveryDate());
   const [deliveryTimeSlot, setDeliveryTimeSlot] = useState<string>('12:00PM to 1:00PM');
   const [specialInstructions, setSpecialInstructions] = useState<string>('');
+
+  // Chelmsford Pure Veg Tiffin Customizer State
+  const [chelmsfordBread, setChelmsfordBread] = useState<string>('2 Phulka Rotis');
+  const [chelmsfordSpice, setChelmsfordSpice] = useState<string>('Medium');
+  const [chelmsfordDishCounts, setChelmsfordDishCounts] = useState<Record<string, number>>({});
+
+  const chelmsfordBaseMeals = isChelmsfordWeeklyTiffin ? 5 : 1;
+  const chelmsfordRequiredDishes = chelmsfordBaseMeals * quantity;
+  const chelmsfordSelectedCount = Object.values(chelmsfordDishCounts).reduce((sum, n) => sum + n, 0);
+
+  const handleAddChelmsfordDish = (dish: string) => {
+    setDishValidationError(null);
+    if (chelmsfordSelectedCount >= chelmsfordRequiredDishes) return;
+    setChelmsfordDishCounts((prev) => ({
+      ...prev,
+      [dish]: (prev[dish] || 0) + 1,
+    }));
+  };
+
+  const handleRemoveChelmsfordDish = (dish: string) => {
+    setDishValidationError(null);
+    setChelmsfordDishCounts((prev) => {
+      const current = prev[dish] || 0;
+      if (current <= 1) {
+        const next = { ...prev };
+        delete next[dish];
+        return next;
+      }
+      return { ...prev, [dish]: current - 1 };
+    });
+  };
+
+  const handleQuantityChange = (nextQty: number) => {
+    const safeQty = Math.max(1, nextQty);
+    setQuantity(safeQty);
+    if (isChelmsfordTiffin) {
+      const maxAllowed = chelmsfordBaseMeals * safeQty;
+      setChelmsfordDishCounts((prev) => {
+        let total = Object.values(prev).reduce((a, b) => a + b, 0);
+        if (total <= maxAllowed) return prev;
+        const next = { ...prev };
+        const keys = Object.keys(next).reverse();
+        for (const k of keys) {
+          while (total > maxAllowed && next[k] > 0) {
+            next[k] -= 1;
+            total -= 1;
+            if (next[k] === 0) delete next[k];
+          }
+          if (total <= maxAllowed) break;
+        }
+        return next;
+      });
+    }
+  };
 
   // Day-by-Day dish selection for Subscriptions (Multi-set aware) - starts empty
   const [activeSetIndex, setActiveSetIndex] = useState<number>(0);
@@ -413,7 +509,57 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
   const handleAddToCart = () => {
     setDishValidationError(null);
 
-    if (isSubscriptionPlan) {
+    if (isChelmsfordTiffin) {
+      if (chelmsfordSelectedCount < chelmsfordRequiredDishes) {
+        const remaining = chelmsfordRequiredDishes - chelmsfordSelectedCount;
+        setDishValidationError(
+          `Please choose ${remaining} more dish${remaining > 1 ? 'es' : ''} for your quantity (${chelmsfordSelectedCount}/${chelmsfordRequiredDishes} selected).`
+        );
+        return;
+      }
+
+      const selectedDishEntries = Object.entries(chelmsfordDishCounts).filter(([, count]) => count > 0);
+      const selectedDishSummary = selectedDishEntries
+        .map(([dish, count]) => (count > 1 ? `${count}x ${dish}` : dish))
+        .join(', ');
+      const selectedDishesFlat = selectedDishEntries.flatMap(([dish, count]) =>
+        Array.from({ length: count }, () => dish)
+      );
+
+      const customization: CartCustomization = {
+        deliveryType: deliveryMode === 'home-delivery' ? 'delivery' : 'pickup',
+        breadType: chelmsfordBread === '1 Butter Naan' ? 'naan' : '2roti',
+        spiceLevel:
+          chelmsfordSpice === 'Mild'
+            ? 'mild'
+            : chelmsfordSpice === 'Hot'
+            ? 'hot'
+            : 'medium',
+        planDuration: chelmsfordBaseMeals,
+        selectedDishes: selectedDishesFlat,
+        notes: `Kitchen: Chelmsford, MA (Pure Veg) | Mode: ${
+          deliveryMode === 'store-pick-up' ? 'Store Pickup — 90 Drum Hill Rd (Free)' : 'Doorstep Delivery'
+        } | Bread: ${chelmsfordBread} | Spice: ${chelmsfordSpice} | Dishes (${chelmsfordSelectedCount}): ${selectedDishSummary}${
+          specialInstructions.trim() ? ` | Special Instructions: ${specialInstructions.trim()}` : ''
+        }`,
+      };
+
+      addToCart({
+        productId: product.id,
+        name: cleanText(product.name),
+        slug: product.slug,
+        price: product.price,
+        image: '/locations/chelmsford-kitchen.webp',
+        quantity,
+        isMealPlan: true,
+        locationSlug: 'chelmsford',
+        customization,
+      });
+
+      if (isChelmsfordWeeklyTiffin) {
+        activateDemoPlan(5, cleanText(product.name), 'veg');
+      }
+    } else if (isSubscriptionPlan) {
       if (selectedSubDishesCount < totalSubDishesExpected) {
         const remaining = totalSubDishesExpected - selectedSubDishesCount;
         setDishValidationError(`Please select dishes for all ${totalSubDishesExpected} day${totalSubDishesExpected > 1 ? 's' : ''} (${remaining} remaining).`);
@@ -536,10 +682,16 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
       <div className="tw-container">
         {/* Breadcrumb */}
         <nav className={styles.breadcrumb}>
-          <Link href="/">Home</Link>
+          <Link href="/home">Home</Link>
           <ChevronRight size={14} />
-          <Link href="/tiffin">
-            {isSubscriptionPlan ? 'Meal Plans' : isDailyTiffin ? 'Tiffin Plans' : 'Menu'}
+          <Link href={isChelmsfordProduct ? '/chelmsford' : '/tiffin'}>
+            {isChelmsfordProduct
+              ? 'Chelmsford, MA (Pure Veg)'
+              : isSubscriptionPlan
+              ? 'Meal Plans'
+              : isDailyTiffin
+              ? 'Tiffin Plans'
+              : 'Menu'}
           </Link>
           <ChevronRight size={14} />
           <span>{cleanText(product.name)}</span>
@@ -556,11 +708,29 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                 className={styles.mainImage}
               />
               <div className={styles.dietBadgeWrapper}>
-                <span className={mealType === 'Veg' ? 'badge-veg' : 'badge-nonveg'}></span>
+                <span className={isChelmsfordProduct || mealType === 'Veg' ? 'badge-veg' : 'badge-nonveg'}></span>
               </div>
             </div>
 
-            {product.images && product.images.length > 1 && (
+            {isChelmsfordTiffin ? (
+              <div className={styles.thumbRow}>
+                {[
+                  '/locations/chelmsford-kitchen.webp',
+                  ...(product.primaryImage && product.primaryImage !== '/locations/chelmsford-kitchen.webp'
+                    ? [product.primaryImage]
+                    : []),
+                ].map((img, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={`${styles.thumbBtn} ${selectedImage === img ? styles.thumbActive : ''}`}
+                    onClick={() => setSelectedImage(img)}
+                  >
+                    <img src={img} alt={`Chelmsford Tiffin View ${i + 1}`} className={styles.thumbImg} />
+                  </button>
+                ))}
+              </div>
+            ) : product.images && product.images.length > 1 ? (
               <div className={styles.thumbRow}>
                 {product.images.map((img, i) => (
                   <button
@@ -572,13 +742,238 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                   </button>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
 
           {/* Right Column: Customizer */}
           <div className={styles.detailsCol}>
-            {/* 1. MEAL PLAN / SUBSCRIPTION CUSTOMIZER */}
-            {isSubscriptionPlan ? (
+            {/* 0. CHELMSFORD, MA PURE VEG TIFFIN CUSTOMIZER */}
+            {isChelmsfordTiffin ? (
+              <>
+                <div className={styles.headerInfo}>
+                  <div className={styles.chelmsfordLocationBadge}>
+                    <span>🟢 Chelmsford, MA • 100% Pure Veg Kitchen (90 Drum Hill Rd)</span>
+                  </div>
+                  <h1 className={styles.title}>{cleanText(product.name)}</h1>
+                  <div className={styles.priceRow}>
+                    <span className={styles.price}>${product.price.toFixed(2)}</span>
+                    {isChelmsfordWeeklyTiffin ? (
+                      <span className={styles.perMealText}>($14.00 / tiffin • Save $4.95)</span>
+                    ) : (
+                      <span className={styles.perMealText}>Includes 1 Curry + Dal + Rice + Bread</span>
+                    )}
+                  </div>
+                  <p className={styles.productNotice}>
+                    Freshly prepared 100% Pure Vegetarian tiffin from our Chelmsford kitchen. Closed Wednesdays.
+                  </p>
+                </div>
+
+                <div className={styles.customizerFormContainer}>
+                  {/* Pickup or Delivery */}
+                  <div className={styles.sectionBlock}>
+                    <label className={styles.sectionLabel}>
+                      Pickup Or Delivery <span className={styles.requiredStar}>*</span>
+                    </label>
+                    <div className={styles.cardGrid2}>
+                      <div
+                        className={`${styles.selectableCard} ${deliveryMode === 'store-pick-up' ? styles.selectableCardActive : ''}`}
+                        onClick={() => setDeliveryMode('store-pick-up')}
+                      >
+                        <div className={styles.cardTopRow}>
+                          <div className={styles.cardTitleWrap}>
+                            <span className={styles.cardIcon}>🏪</span>
+                            <span>Store Pickup</span>
+                          </div>
+                          <span className={styles.cardTagFree}>FREE</span>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`${styles.selectableCard} ${deliveryMode === 'home-delivery' ? styles.selectableCardActive : ''}`}
+                        onClick={() => setDeliveryMode('home-delivery')}
+                      >
+                        <div className={styles.cardTopRow}>
+                          <div className={styles.cardTitleWrap}>
+                            <span className={styles.cardIcon}>🚚</span>
+                            <span>Doorstep Delivery</span>
+                          </div>
+                          <span className={styles.cardTagOneTime}>DISTANCE FEE</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bread Selection: Roti or Naan */}
+                  <div className={styles.sectionBlock}>
+                    <div className={styles.sectionLabelRow}>
+                      <label className={styles.sectionLabel}>
+                        Bread Selection <span className={styles.requiredStar}>*</span>
+                      </label>
+                      <span className={styles.sectionActiveBadge}>{chelmsfordBread}</span>
+                    </div>
+                    <div className={styles.cardGrid2}>
+                      {CHELMSFORD_BREAD_OPTIONS.map((b) => (
+                        <div
+                          key={b.id}
+                          className={`${styles.selectableCard} ${chelmsfordBread === b.id ? styles.selectableCardActive : ''}`}
+                          onClick={() => setChelmsfordBread(b.id)}
+                        >
+                          <div className={styles.cardTopRow}>
+                            <div className={styles.cardTitleWrap}>
+                              <span className={styles.cardIcon}>🫓</span>
+                              <span>{b.label}</span>
+                            </div>
+                          </div>
+                          <span style={{ fontSize: '0.73rem', color: '#6b7280', marginTop: '2px' }}>{b.sub}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Spice Level: Mild, Medium, Hot */}
+                  <div className={styles.sectionBlock}>
+                    <div className={styles.sectionLabelRow}>
+                      <label className={styles.sectionLabel}>
+                        Spice Level <span className={styles.requiredStar}>*</span>
+                      </label>
+                      <span className={styles.sectionActiveBadge}>{chelmsfordSpice}</span>
+                    </div>
+                    <div className={styles.cardGrid3}>
+                      {CHELMSFORD_SPICE_OPTIONS.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          className={`${styles.pillOptionBtn} ${chelmsfordSpice === s.id ? styles.pillOptionActive : ''}`}
+                          onClick={() => setChelmsfordSpice(s.id)}
+                        >
+                          <span>{s.label}</span>
+                          <span>{s.icon}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Choose Your Dishes According to Quantity */}
+                  <div className={styles.sectionBlock}>
+                    <div className={styles.chelmsfordDishBox}>
+                      <div className={styles.chelmsfordDishHeader}>
+                        <div className={styles.chelmsfordDishTitleWrap}>
+                          <div className={styles.chelmsfordDishIconBox}>
+                            <Utensils size={18} />
+                          </div>
+                          <div>
+                            <h3 className={styles.chelmsfordDishHeading}>
+                              Choose Your Dishes <span className={styles.requiredStar}>*</span>
+                            </h3>
+                            <p className={styles.chelmsfordDishSub}>
+                              {chelmsfordSelectedCount < chelmsfordRequiredDishes
+                                ? `${chelmsfordRequiredDishes - chelmsfordSelectedCount} more to go • tap + ADD to duplicate`
+                                : `✓ All ${chelmsfordRequiredDishes} dish${chelmsfordRequiredDishes > 1 ? 'es' : ''} selected!`}
+                            </p>
+                          </div>
+                        </div>
+                        <div
+                          className={`${styles.chelmsfordCounterRing} ${
+                            chelmsfordSelectedCount === chelmsfordRequiredDishes ? styles.chelmsfordCounterDone : ''
+                          }`}
+                        >
+                          {chelmsfordSelectedCount}/{chelmsfordRequiredDishes}
+                        </div>
+                      </div>
+
+                      <div className={styles.chelmsfordDishList}>
+                        {CHELMSFORD_ALL_DISHES.map((dish) => {
+                          const count = chelmsfordDishCounts[dish] || 0;
+                          const isPaneer = CHELMSFORD_PANEER_CURRIES.includes(dish);
+                          const isMaxed = chelmsfordSelectedCount >= chelmsfordRequiredDishes;
+
+                          return (
+                            <div
+                              key={dish}
+                              className={`${styles.chelmsfordDishRow} ${count > 0 ? styles.chelmsfordDishRowSelected : ''}`}
+                            >
+                              <div className={styles.chelmsfordDishLeft}>
+                                <span
+                                  className={`${styles.chelmsfordRadioCircle} ${count > 0 ? styles.chelmsfordRadioChecked : ''}`}
+                                >
+                                  {count > 0 && <Check size={12} strokeWidth={3} />}
+                                </span>
+                                <div>
+                                  <span className={styles.chelmsfordDishName}>{dish}</span>
+                                  <span className={styles.chelmsfordDishCat}>
+                                    {isPaneer ? 'Paneer Curry' : 'Veg Curry'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {count === 0 ? (
+                                <button
+                                  type="button"
+                                  disabled={isMaxed}
+                                  onClick={() => handleAddChelmsfordDish(dish)}
+                                  className={styles.chelmsfordAddDishBtn}
+                                >
+                                  + ADD
+                                </button>
+                              ) : (
+                                <div className={styles.chelmsfordStepper}>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveChelmsfordDish(dish)}
+                                    className={styles.chelmsfordStepBtn}
+                                    aria-label={`Remove one ${dish}`}
+                                  >
+                                    <Minus size={13} />
+                                  </button>
+                                  <span className={styles.chelmsfordStepNum}>{count}</span>
+                                  <button
+                                    type="button"
+                                    disabled={isMaxed}
+                                    onClick={() => handleAddChelmsfordDish(dish)}
+                                    className={styles.chelmsfordStepBtn}
+                                    aria-label={`Add another ${dish}`}
+                                  >
+                                    <Plus size={13} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Special Instructions Box */}
+                  <div className={styles.sectionBlock}>
+                    <div className={styles.sectionLabelRow}>
+                      <label className={styles.sectionLabel}>Special Instructions</label>
+                      <span className={styles.sectionSubtextTag}>Allergies &amp; Kitchen Notes</span>
+                    </div>
+                    <textarea
+                      value={specialInstructions}
+                      onChange={(e) => setSpecialInstructions(e.target.value)}
+                      placeholder="Any food allergies, no onion/garlic, less oil, extra chutney, or delivery notes..."
+                      rows={3}
+                      className={styles.styledTextarea}
+                    ></textarea>
+                  </div>
+
+                  {/* Price Box */}
+                  <div className={styles.priceSummaryBox}>
+                    <div className={styles.summaryRow}>
+                      <div className={styles.summaryTitleGroup}>
+                        <span className={styles.summaryLabel}>Total Price</span>
+                        <span className={styles.summaryQtyTag}>
+                          {quantity} × {isChelmsfordWeeklyTiffin ? '5-Tiffin Pack' : 'Daily Tiffin'} ({chelmsfordRequiredDishes} {chelmsfordRequiredDishes === 1 ? 'dish' : 'dishes'})
+                        </span>
+                      </div>
+                      <span className={styles.summaryValue}>${(product.price * quantity).toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : isSubscriptionPlan ? (
               <>
                 <div className={styles.headerInfo}>
                   <h1 className={styles.title}>{subscriptionDynamicTitle}</h1>
@@ -1404,15 +1799,17 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
             <div className={styles.actionRow}>
               <div className={styles.qtyControl}>
                 <button
+                  type="button"
                   className={styles.qtyBtn}
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  onClick={() => handleQuantityChange(quantity - 1)}
                 >
                   <Minus size={16} />
                 </button>
                 <span className={styles.qtyNum}>{quantity}</span>
                 <button
+                  type="button"
                   className={styles.qtyBtn}
-                  onClick={() => setQuantity(quantity + 1)}
+                  onClick={() => handleQuantityChange(quantity + 1)}
                 >
                   <Plus size={16} />
                 </button>
@@ -1532,7 +1929,9 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                           <Truck size={16} className={styles.thIconLucide} /> Service Area
                         </th>
                         <td className={styles.descTd}>
-                          Cambridge, Boston, Somerville &amp; surrounding areas (Doorstep Delivery or Store Pick-up)
+                          {isChelmsfordProduct
+                            ? 'Chelmsford, Lowell, Billerica, Westford & surrounding areas (90 Drum Hill Rd — Doorstep Delivery or Free Store Pick-up)'
+                            : 'Cambridge, Boston, Somerville & surrounding areas (Doorstep Delivery or Store Pick-up)'}
                         </td>
                       </tr>
                     </tbody>
@@ -1548,19 +1947,27 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                   <tbody>
                     <tr>
                       <th>Pick-up or Delivery</th>
-                      <td>Delivery At Your Doorstep, Store Pick-up</td>
+                      <td>
+                        {isChelmsfordProduct
+                          ? 'Free Store Pick-up (90 Drum Hill Rd, Chelmsford), Doorstep Delivery'
+                          : 'Delivery At Your Doorstep, Store Pick-up'}
+                      </td>
                     </tr>
                     <tr>
                       <th>Tiffin Plans</th>
-                      <td>10 Day&apos;s Plans, 15 Day&apos;s Plans, 30 day&apos;s Plan, 5 Day&apos;s Plan, 7 Day&apos;s Plan, Daily Delight</td>
+                      <td>
+                        {isChelmsfordProduct
+                          ? 'Daily Pure Veg Tiffin ($14.99), Weekly 5-Tiffins Subscription ($70)'
+                          : "10 Day's Plans, 15 Day's Plans, 30 day's Plan, 5 Day's Plan, 7 Day's Plan, Daily Delight"}
+                      </td>
                     </tr>
                     <tr>
                       <th>Bread Type</th>
-                      <td>Naan, 2 Roti</td>
+                      <td>{isChelmsfordProduct ? '2 Phulka Rotis, 1 Butter Naan' : 'Naan, 2 Roti'}</td>
                     </tr>
                     <tr>
                       <th>Spice Level</th>
-                      <td>Mild, Medium, Extra Spicy</td>
+                      <td>{isChelmsfordProduct ? 'Mild, Medium, Hot' : 'Mild, Medium, Extra Spicy'}</td>
                     </tr>
                   </tbody>
                 </table>

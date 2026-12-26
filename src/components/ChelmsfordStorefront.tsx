@@ -239,17 +239,25 @@ export const ChelmsfordStorefront: React.FC<ChelmsfordStorefrontProps> = ({ prod
           <div className={styles.grid}>
             {filteredProducts.map((product) => {
               const isAdded = !!addedIds[product.id];
+              const isCustomizableTiffin =
+                product.slug === 'jb-daily-tiffin' ||
+                product.slug === 'jb-weekly-5-tiffins' ||
+                product.slug === 'jb-weekly-subscription-5-tiffins';
               const subCat = product.categories.find(
                 (c) => !c.toLowerCase().includes('location:')
               );
               const hasDiscount =
                 product.regularPrice && product.regularPrice > product.price;
+              const cardImg =
+                product.slug === 'jb-daily-tiffin'
+                  ? '/locations/chelmsford-kitchen.webp'
+                  : product.primaryImage || '/locations/chelmsford-kitchen.webp';
 
               return (
                 <div key={product.id} className={styles.card}>
                   <Link href={`/product/${product.slug}`} className={styles.imgBox}>
                     <img
-                      src={product.primaryImage || '/products/5-day-meal-1.webp'}
+                      src={cardImg}
                       alt={cleanText(product.name)}
                       loading="lazy"
                       className={styles.productImg}
@@ -277,23 +285,34 @@ export const ChelmsfordStorefront: React.FC<ChelmsfordStorefrontProps> = ({ prod
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleQuickAdd(product)}
-                        className={`${styles.addBtn} ${isAdded ? styles.addBtnAdded : ''}`}
-                      >
-                        {isAdded ? (
-                          <>
-                            <Check size={14} />
-                            <span>Added</span>
-                          </>
-                        ) : (
-                          <>
-                            <Plus size={14} />
-                            <span>Add to Cart</span>
-                          </>
-                        )}
-                      </button>
+                      {isCustomizableTiffin ? (
+                        <Link
+                          href={`/product/${product.slug}`}
+                          className={styles.addBtn}
+                          style={{ textDecoration: 'none' }}
+                        >
+                          <span>Customize</span>
+                          <ArrowRight size={14} />
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAdd(product)}
+                          className={`${styles.addBtn} ${isAdded ? styles.addBtnAdded : ''}`}
+                        >
+                          {isAdded ? (
+                            <>
+                              <Check size={14} />
+                              <span>Added</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus size={14} />
+                              <span>Add to Cart</span>
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
