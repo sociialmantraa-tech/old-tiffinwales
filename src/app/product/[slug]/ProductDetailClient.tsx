@@ -417,7 +417,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
   );
 
   const initialImage = isChelmsfordTiffin
-    ? '/locations/chelmsford-kitchen.webp'
+    ? '/locations/chelmsford-tiffin-portrait.webp'
     : isChelmsfordProduct
     ? (product.primaryImage || '/locations/chelmsford-kitchen.webp')
     : isSubscriptionPlan
@@ -600,7 +600,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
         name: cleanText(product.name),
         slug: product.slug,
         price: product.price,
-        image: '/locations/chelmsford-kitchen.webp',
+        image: '/locations/chelmsford-tiffin-portrait.webp',
         quantity,
         isMealPlan: true,
         locationSlug: 'chelmsford',
@@ -752,35 +752,84 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
         <div className={styles.productGrid}>
           {/* Left Column: Image & Badges */}
           <div className={styles.imageCol}>
-            <div className={styles.mainImageWrapper}>
+            <div className={`${styles.mainImageWrapper} ${isChelmsfordTiffin ? styles.chelmsfordMainImageWrapper : ''}`}>
               <img
                 src={selectedImage}
                 alt={cleanText(product.name)}
-                className={styles.mainImage}
+                className={`${styles.mainImage} ${isChelmsfordTiffin ? styles.chelmsfordMainImage : ''}`}
               />
+              {isChelmsfordTiffin && (
+                <div className={styles.chelmsfordImgOverlayBadge}>
+                  <span>100% Pure Veg</span>
+                  <span>•</span>
+                  <span>Fresh Daily</span>
+                </div>
+              )}
               <div className={styles.dietBadgeWrapper}>
                 <span className={isChelmsfordProduct || mealType === 'Veg' ? 'badge-veg' : 'badge-nonveg'}></span>
               </div>
             </div>
 
             {isChelmsfordTiffin ? (
-              <div className={styles.thumbRow}>
-                {[
-                  '/locations/chelmsford-kitchen.webp',
-                  ...(product.primaryImage && product.primaryImage !== '/locations/chelmsford-kitchen.webp'
-                    ? [product.primaryImage]
-                    : []),
-                ].map((img, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className={`${styles.thumbBtn} ${selectedImage === img ? styles.thumbActive : ''}`}
-                    onClick={() => setSelectedImage(img)}
+              <>
+                <div className={styles.thumbRow}>
+                  {[
+                    '/locations/chelmsford-tiffin-portrait.webp',
+                    '/locations/chelmsford-kitchen.webp',
+                    ...(product.primaryImage &&
+                    product.primaryImage !== '/locations/chelmsford-tiffin-portrait.webp' &&
+                    product.primaryImage !== '/locations/chelmsford-kitchen.webp'
+                      ? [product.primaryImage]
+                      : []),
+                  ].map((img, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      className={`${styles.thumbBtn} ${selectedImage === img ? styles.thumbActive : ''}`}
+                      onClick={() => setSelectedImage(img)}
+                    >
+                      <img src={img} alt={`Chelmsford Tiffin View ${i + 1}`} className={styles.thumbImg} />
+                    </button>
+                  ))}
+                </div>
+
+                {/* Compact What's Included Card filling the sticky left column cleanly */}
+                <div className={styles.chelmsfordIncludedCard}>
+                  <div className={styles.chelmsfordIncludedTitle}>
+                    <Sparkles size={14} />
+                    <span>What&apos;s Included in Every Tiffin</span>
+                  </div>
+                  <div className={styles.chelmsfordIncludedGrid}>
+                    <div className={styles.chelmsfordIncludedItem}>
+                      <CookingPot size={14} />
+                      <span>1 Veg / Paneer Curry</span>
+                    </div>
+                    <div className={styles.chelmsfordIncludedItem}>
+                      <Soup size={14} />
+                      <span>Homestyle Dal</span>
+                    </div>
+                    <div className={styles.chelmsfordIncludedItem}>
+                      <Sparkles size={14} />
+                      <span>Steamed Basmati Rice</span>
+                    </div>
+                    <div className={styles.chelmsfordIncludedItem}>
+                      <Wheat size={14} />
+                      <span>2 Rotis or 1 Naan</span>
+                    </div>
+                  </div>
+                  <Link
+                    href={isChelmsfordWeeklyTiffin ? '/product/jb-daily-tiffin' : '/product/jb-weekly-5-tiffins'}
+                    className={styles.chelmsfordSwitchPlanLink}
                   >
-                    <img src={img} alt={`Chelmsford Tiffin View ${i + 1}`} className={styles.thumbImg} />
-                  </button>
-                ))}
-              </div>
+                    <span>
+                      {isChelmsfordWeeklyTiffin
+                        ? 'Want just 1 meal? Try Daily Tiffin ($14.99)'
+                        : 'Order 5 Tiffins & Save $4.95 ($70 Weekly Pack)'}
+                    </span>
+                    <ChevronRight size={14} />
+                  </Link>
+                </div>
+              </>
             ) : product.images && product.images.length > 1 ? (
               <div className={styles.thumbRow}>
                 {product.images.map((img, i) => (
@@ -863,12 +912,12 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                       </label>
                       <span className={styles.sectionActiveBadge}>{chelmsfordBread}</span>
                     </div>
-                    <div className={styles.pillSelectorRow}>
+                    <div className={styles.chelmsfordBreadGrid}>
                       {CHELMSFORD_BREAD_OPTIONS.map((b) => (
                         <button
                           key={b.id}
                           type="button"
-                          className={`${styles.pillOptionBtn} ${chelmsfordBread === b.id ? styles.pillOptionActive : ''}`}
+                          className={`${styles.pillOptionBtn} ${styles.chelmsfordBreadPill} ${chelmsfordBread === b.id ? styles.pillOptionActive : ''}`}
                           onClick={() => setChelmsfordBread(b.id)}
                         >
                           {b.id === '2 Phulka Rotis' ? <PhulkaRotiIcon /> : <ButterNaanIcon />}
@@ -927,7 +976,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                         </span>
                       </div>
 
-                      <div className={styles.dishCardsGrid}>
+                      <div className={styles.chelmsfordDishGrid2Col}>
                         {CHELMSFORD_ALL_DISHES.map((dish) => {
                           const count = chelmsfordDishCounts[dish] || 0;
                           const isSelected = count > 0;
