@@ -416,9 +416,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
     product.slug.includes('non-veg') ? 'Non-Veg' : 'Veg'
   );
 
-  const initialImage = isChelmsfordTiffin
-    ? '/locations/chelmsford-tiffin-portrait.webp'
-    : isChelmsfordProduct
+  const initialImage = isChelmsfordProduct
     ? (product.primaryImage || '/locations/chelmsford-kitchen.webp')
     : isSubscriptionPlan
     ? (PLAN_IMAGES[initialSubPlanId] || product.primaryImage)
@@ -600,7 +598,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
         name: cleanText(product.name),
         slug: product.slug,
         price: product.price,
-        image: '/locations/chelmsford-tiffin-portrait.webp',
+        image: product.primaryImage || '/locations/chelmsford-kitchen.webp',
         quantity,
         isMealPlan: true,
         locationSlug: 'chelmsford',
@@ -772,26 +770,20 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
 
             {isChelmsfordTiffin ? (
               <>
-                <div className={styles.thumbRow}>
-                  {[
-                    '/locations/chelmsford-tiffin-portrait.webp',
-                    '/locations/chelmsford-kitchen.webp',
-                    ...(product.primaryImage &&
-                    product.primaryImage !== '/locations/chelmsford-tiffin-portrait.webp' &&
-                    product.primaryImage !== '/locations/chelmsford-kitchen.webp'
-                      ? [product.primaryImage]
-                      : []),
-                  ].map((img, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      className={`${styles.thumbBtn} ${selectedImage === img ? styles.thumbActive : ''}`}
-                      onClick={() => setSelectedImage(img)}
-                    >
-                      <img src={img} alt={`Chelmsford Tiffin View ${i + 1}`} className={styles.thumbImg} />
-                    </button>
-                  ))}
-                </div>
+                {product.images && product.images.length > 1 && (
+                  <div className={styles.thumbRow}>
+                    {product.images.map((img, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        className={`${styles.thumbBtn} ${selectedImage === img ? styles.thumbActive : ''}`}
+                        onClick={() => setSelectedImage(img)}
+                      >
+                        <img src={img} alt={`${cleanText(product.name)} View ${i + 1}`} className={styles.thumbImg} />
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {/* Compact What's Included Card filling the sticky left column cleanly */}
                 <div className={styles.chelmsfordIncludedCard}>

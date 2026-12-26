@@ -249,9 +249,7 @@ export const ChelmsfordStorefront: React.FC<ChelmsfordStorefrontProps> = ({ prod
               const hasDiscount =
                 product.regularPrice && product.regularPrice > product.price;
               const cardImg =
-                product.slug === 'jb-daily-tiffin'
-                  ? '/locations/chelmsford-kitchen.webp'
-                  : product.primaryImage || '/locations/chelmsford-kitchen.webp';
+                product.primaryImage || '/locations/chelmsford-kitchen.webp';
 
               return (
                 <div key={product.id} className={styles.card}>

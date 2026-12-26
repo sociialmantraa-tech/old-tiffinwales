@@ -1920,7 +1920,7 @@
   padding: 0;
   min-height: 0;
   max-height: none;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1 / 1;
   border: 1.5px solid #fed7aa;
   box-shadow: 0 10px 28px rgba(255, 100, 19, 0.1);
 }
