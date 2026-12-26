@@ -232,6 +232,34 @@ const CHELMSFORD_PANEER_CURRIES = [
 
 const CHELMSFORD_ALL_DISHES = [...CHELMSFORD_VEG_CURRIES, ...CHELMSFORD_PANEER_CURRIES];
 
+const PhulkaRotiIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <circle cx="13" cy="13.5" r="7.5" fill="#E6A95C" stroke="#B45309" strokeWidth="1.2" />
+    <circle cx="10.5" cy="10.5" r="7.5" fill="#F5C97B" stroke="#C26D1F" strokeWidth="1.2" />
+    <circle cx="8" cy="8.5" r="1.1" fill="#A16207" opacity="0.7" />
+    <circle cx="12.5" cy="8" r="0.9" fill="#92400E" opacity="0.65" />
+    <circle cx="10" cy="12.8" r="1.2" fill="#A16207" opacity="0.65" />
+    <circle cx="13.8" cy="11.5" r="0.8" fill="#92400E" opacity="0.55" />
+  </svg>
+);
+
+const ButterNaanIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path
+      d="M12 3C7.8 3 4.5 7.4 4.5 12.2C4.5 16.9 7.6 20.5 12 20.5C16.4 20.5 19.5 16.9 19.5 12.2C19.5 7.4 16.2 3 12 3Z"
+      fill="#F7CF86"
+      stroke="#B45309"
+      strokeWidth="1.3"
+    />
+    <ellipse cx="9.6" cy="9.4" rx="1.5" ry="1.1" fill="#92400E" opacity="0.55" />
+    <ellipse cx="14.4" cy="13.2" rx="1.6" ry="1.1" fill="#92400E" opacity="0.5" />
+    <ellipse cx="11.4" cy="15.8" rx="1.3" ry="0.9" fill="#92400E" opacity="0.45" />
+    <rect x="10.2" y="10.2" width="3.8" height="3.2" rx="0.8" transform="rotate(-12 10.2 10.2)" fill="#FEF08A" stroke="#D97706" strokeWidth="0.7" />
+    <circle cx="13.5" cy="8.5" r="0.8" fill="#15803D" />
+    <circle cx="8.8" cy="13.8" r="0.75" fill="#15803D" />
+  </svg>
+);
+
 const CHELMSFORD_BREAD_OPTIONS = [
   { id: '2 Phulka Rotis', label: '2 Phulka Rotis', sub: 'Whole Wheat Soft Rotis' },
   { id: '1 Butter Naan', label: '1 Butter Naan', sub: 'Fresh Tandoor Naan' },
@@ -843,6 +871,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                           className={`${styles.pillOptionBtn} ${chelmsfordBread === b.id ? styles.pillOptionActive : ''}`}
                           onClick={() => setChelmsfordBread(b.id)}
                         >
+                          {b.id === '2 Phulka Rotis' ? <PhulkaRotiIcon /> : <ButterNaanIcon />}
                           <span>{b.label}</span>
                         </button>
                       ))}
