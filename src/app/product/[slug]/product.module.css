@@ -1889,3 +1889,29 @@
   min-width: 14px;
   text-align: center;
 }
+
+.chelmsfordCardDim {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.chelmsfordMiniMinus {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid #fdba74;
+  background: #ffffff;
+  color: #c2410c;
+  font-size: 0.82rem;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.chelmsfordMiniMinus:hover {
+  background: #ffedd5;
+}

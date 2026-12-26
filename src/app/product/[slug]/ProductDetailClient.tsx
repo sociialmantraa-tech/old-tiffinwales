@@ -397,6 +397,10 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
 
   const handleAddChelmsfordDish = (dish: string) => {
     setDishValidationError(null);
+    if (chelmsfordRequiredDishes === 1) {
+      setChelmsfordDishCounts({ [dish]: 1 });
+      return;
+    }
     if (chelmsfordSelectedCount >= chelmsfordRequiredDishes) return;
     setChelmsfordDishCounts((prev) => ({
       ...prev,
@@ -782,7 +786,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                       >
                         <div className={styles.cardTopRow}>
                           <div className={styles.cardTitleWrap}>
-                            <Store size={15} className={styles.chelmsfordInlineIcon} />
+                            <span className={styles.cardIcon}>🏪</span>
                             <span>Store Pickup</span>
                           </div>
                           <span className={styles.cardTagFree}>FREE</span>
@@ -795,7 +799,7 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                       >
                         <div className={styles.cardTopRow}>
                           <div className={styles.cardTitleWrap}>
-                            <Truck size={15} className={styles.chelmsfordInlineIcon} />
+                            <span className={styles.cardIcon}>🚚</span>
                             <span>Doorstep Delivery</span>
                           </div>
                           <span className={styles.cardTagOneTime}>DISTANCE FEE</span>
@@ -808,25 +812,20 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                   <div className={styles.sectionBlock}>
                     <div className={styles.sectionLabelRow}>
                       <label className={styles.sectionLabel}>
-                        Bread Selection <span className={styles.requiredStar}>*</span>
+                        Bread Type Options <span className={styles.requiredStar}>*</span>
                       </label>
                       <span className={styles.sectionActiveBadge}>{chelmsfordBread}</span>
                     </div>
-                    <div className={styles.cardGrid2}>
+                    <div className={styles.pillSelectorRow}>
                       {CHELMSFORD_BREAD_OPTIONS.map((b) => (
-                        <div
+                        <button
                           key={b.id}
-                          className={`${styles.selectableCard} ${chelmsfordBread === b.id ? styles.selectableCardActive : ''}`}
+                          type="button"
+                          className={`${styles.pillOptionBtn} ${chelmsfordBread === b.id ? styles.pillOptionActive : ''}`}
                           onClick={() => setChelmsfordBread(b.id)}
                         >
-                          <div className={styles.cardTopRow}>
-                            <div className={styles.cardTitleWrap}>
-                              <Wheat size={15} className={styles.chelmsfordInlineIcon} />
-                              <span>{b.label}</span>
-                            </div>
-                          </div>
-                          <span style={{ fontSize: '0.73rem', color: '#6b7280', marginTop: '2px' }}>{b.sub}</span>
-                        </div>
+                          <span>{b.label}</span>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -835,11 +834,11 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                   <div className={styles.sectionBlock}>
                     <div className={styles.sectionLabelRow}>
                       <label className={styles.sectionLabel}>
-                        Spice Level <span className={styles.requiredStar}>*</span>
+                        Add Spice Level <span className={styles.requiredStar}>*</span>
                       </label>
                       <span className={styles.sectionActiveBadge}>{chelmsfordSpice}</span>
                     </div>
-                    <div className={styles.cardGrid3}>
+                    <div className={styles.pillSelectorRow}>
                       {CHELMSFORD_SPICE_OPTIONS.map((s) => (
                         <button
                           key={s.id}
@@ -854,90 +853,69 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                     </div>
                   </div>
 
-                  {/* Choose Your Dishes According to Quantity */}
+                  {/* Choose Your Dishes According to Quantity (Compact 3-Column Grid matching Boston) */}
                   <div className={styles.sectionBlock}>
-                    <div className={styles.chelmsfordDishBox}>
-                      <div className={styles.chelmsfordDishHeader}>
-                        <div className={styles.chelmsfordDishTitleWrap}>
-                          <div className={styles.chelmsfordDishIconBox}>
-                            <Utensils size={18} />
-                          </div>
-                          <div>
-                            <h3 className={styles.chelmsfordDishHeading}>
-                              Choose Your Dishes <span className={styles.requiredStar}>*</span>
-                            </h3>
-                            <p className={styles.chelmsfordDishSub}>
-                              {chelmsfordSelectedCount < chelmsfordRequiredDishes
-                                ? `${chelmsfordRequiredDishes - chelmsfordSelectedCount} more to go • tap + ADD to duplicate`
-                                : `✓ All ${chelmsfordRequiredDishes} dish${chelmsfordRequiredDishes > 1 ? 'es' : ''} selected!`}
-                            </p>
-                          </div>
-                        </div>
-                        <div
-                          className={`${styles.chelmsfordCounterRing} ${
-                            chelmsfordSelectedCount === chelmsfordRequiredDishes ? styles.chelmsfordCounterDone : ''
-                          }`}
-                        >
-                          {chelmsfordSelectedCount}/{chelmsfordRequiredDishes}
-                        </div>
+                    <div className={styles.sectionLabelRow}>
+                      <label className={styles.sectionLabel}>
+                        Choose Your Dish ({chelmsfordRequiredDishes} {chelmsfordRequiredDishes === 1 ? 'Tiffin' : 'Tiffins'}){' '}
+                        <span className={styles.requiredStar}>*</span>
+                      </label>
+                      <span className={styles.sectionActiveBadge}>
+                        {chelmsfordSelectedCount} of {chelmsfordRequiredDishes} Selected
+                      </span>
+                    </div>
+
+                    <div className={styles.dayPickerContainer}>
+                      <div className={styles.activeDayPrompt}>
+                        <span className={styles.activeDayNumber}>
+                          {chelmsfordRequiredDishes}
+                        </span>
+                        <span>
+                          {chelmsfordRequiredDishes === 1
+                            ? 'Select Main Curry for Your Tiffin'
+                            : chelmsfordSelectedCount < chelmsfordRequiredDishes
+                            ? `Select ${chelmsfordRequiredDishes - chelmsfordSelectedCount} more dish${chelmsfordRequiredDishes - chelmsfordSelectedCount > 1 ? 'es' : ''} (click again to duplicate)`
+                            : `All ${chelmsfordRequiredDishes} dishes selected — click − to change`}
+                        </span>
                       </div>
 
-                      <div className={styles.chelmsfordDishList}>
+                      <div className={styles.dishCardsGrid}>
                         {CHELMSFORD_ALL_DISHES.map((dish) => {
                           const count = chelmsfordDishCounts[dish] || 0;
-                          const isPaneer = CHELMSFORD_PANEER_CURRIES.includes(dish);
-                          const isMaxed = chelmsfordSelectedCount >= chelmsfordRequiredDishes;
+                          const isSelected = count > 0;
+                          const isMaxed = chelmsfordRequiredDishes > 1 && chelmsfordSelectedCount >= chelmsfordRequiredDishes;
 
                           return (
                             <div
                               key={dish}
-                              className={`${styles.chelmsfordDishRow} ${count > 0 ? styles.chelmsfordDishRowSelected : ''}`}
+                              className={`${styles.dishSelectCard} ${isSelected ? styles.dishSelectCardActive : ''} ${!isSelected && isMaxed ? styles.chelmsfordCardDim : ''}`}
+                              onClick={() => handleAddChelmsfordDish(dish)}
                             >
-                              <div className={styles.chelmsfordDishLeft}>
-                                <span
-                                  className={`${styles.chelmsfordRadioCircle} ${count > 0 ? styles.chelmsfordRadioChecked : ''}`}
-                                >
-                                  {count > 0 && <Check size={12} strokeWidth={3} />}
-                                </span>
-                                <div>
-                                  <span className={styles.chelmsfordDishName}>{dish}</span>
-                                  <span className={styles.chelmsfordDishCat}>
-                                    {isPaneer ? 'Paneer Curry' : 'Veg Curry'}
-                                  </span>
-                                </div>
+                              <span className={styles.dishName}>{dish}</span>
+                              <div className={styles.dishBadgesGroup}>
+                                {isSelected && (
+                                  <>
+                                    <span className={styles.dishSelectedActiveTag}>
+                                      ✓ {chelmsfordRequiredDishes > 1 ? `${count}×` : ''}
+                                    </span>
+                                    {chelmsfordRequiredDishes > 1 && (
+                                      <button
+                                        type="button"
+                                        className={styles.chelmsfordMiniMinus}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleRemoveChelmsfordDish(dish);
+                                        }}
+                                        aria-label={`Remove one ${dish}`}
+                                        title="Remove one"
+                                      >
+                                        −
+                                      </button>
+                                    )}
+                                  </>
+                                )}
+                                <span className={styles.dishTypeVegBadge}>VEG</span>
                               </div>
-
-                              {count === 0 ? (
-                                <button
-                                  type="button"
-                                  disabled={isMaxed}
-                                  onClick={() => handleAddChelmsfordDish(dish)}
-                                  className={styles.chelmsfordAddDishBtn}
-                                >
-                                  + ADD
-                                </button>
-                              ) : (
-                                <div className={styles.chelmsfordStepper}>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveChelmsfordDish(dish)}
-                                    className={styles.chelmsfordStepBtn}
-                                    aria-label={`Remove one ${dish}`}
-                                  >
-                                    <Minus size={13} />
-                                  </button>
-                                  <span className={styles.chelmsfordStepNum}>{count}</span>
-                                  <button
-                                    type="button"
-                                    disabled={isMaxed}
-                                    onClick={() => handleAddChelmsfordDish(dish)}
-                                    className={styles.chelmsfordStepBtn}
-                                    aria-label={`Add another ${dish}`}
-                                  >
-                                    <Plus size={13} />
-                                  </button>
-                                </div>
-                              )}
                             </div>
                           );
                         })}
