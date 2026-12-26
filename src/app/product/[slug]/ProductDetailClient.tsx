@@ -25,11 +25,22 @@ import {
   Soup,
   Flame
 } from 'lucide-react';
-import { CustomDatePicker, isTuesday, formatDateToStr } from '@/components/CustomDatePicker';
+import { CustomDatePicker, isTuesday, isClosedWeekday, formatDateToStr } from '@/components/CustomDatePicker';
 import styles from './product.module.css';
 
 const LUNCH_TIME_SLOTS = [
   '11:30AM to 12PM',
+  '12:00PM to 12:30PM',
+  '12:00PM to 1:00PM',
+  '12:30PM to 1:00PM',
+  '1:00PM to 1:30PM',
+  '1:00PM to 2:00PM',
+  '1:30PM to 2:00PM',
+  '2:00PM to 2:30PM',
+  '2:30PM to 3:00PM',
+];
+
+const CHELMSFORD_LUNCH_SLOTS = [
   '12:00PM to 12:30PM',
   '12:00PM to 1:00PM',
   '12:30PM to 1:00PM',
@@ -52,9 +63,16 @@ const DINNER_TIME_SLOTS = [
 interface CustomTimeDropdownProps {
   value: string;
   onChange: (val: string) => void;
+  lunchSlots?: string[];
+  lunchHeader?: string;
 }
 
-const CustomTimeDropdown: React.FC<CustomTimeDropdownProps> = ({ value, onChange }) => {
+const CustomTimeDropdown: React.FC<CustomTimeDropdownProps> = ({
+  value,
+  onChange,
+  lunchSlots = LUNCH_TIME_SLOTS,
+  lunchHeader = '☀️ Lunch Delivery Slots (11:30 AM – 3:00 PM)',
+}) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
@@ -87,10 +105,10 @@ const CustomTimeDropdown: React.FC<CustomTimeDropdownProps> = ({ value, onChange
       {isOpen && (
         <div className={styles.timeDropdownMenu}>
           <div className={styles.timeGroupHeader}>
-            <span>☀️ Lunch Delivery Slots (11:30 AM – 3:00 PM)</span>
+            <span>{lunchHeader}</span>
           </div>
           <div className={styles.timeOptionsList}>
-            {LUNCH_TIME_SLOTS.map((slot) => {
+            {lunchSlots.map((slot) => {
               const isSelected = value === slot;
               return (
                 <div
@@ -356,8 +374,9 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
   const getNextValidDeliveryDate = (): string => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
-    if (isTuesday(d)) {
-      d.setDate(d.getDate() + 1); // Tuesday is closed, default to Wednesday
+    const closedDay = isChelmsfordProduct ? 3 : 2; // Chelmsford closed Wed (3), Cambridge closed Tue (2)
+    if (isClosedWeekday(d, closedDay)) {
+      d.setDate(d.getDate() + 1);
     }
     return formatDateToStr(d);
   };
@@ -541,9 +560,9 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
             : 'medium',
         planDuration: chelmsfordBaseMeals,
         selectedDishes: selectedDishesFlat,
-        notes: `Kitchen: Chelmsford, MA (Pure Veg) | Mode: ${
+        notes: `Kitchen: Chelmsford, MA (100% Pure Veg) | Mode: ${
           deliveryMode === 'store-pick-up' ? 'Store Pickup — 90 Drum Hill Rd (Free)' : 'Doorstep Delivery'
-        } | Bread: ${chelmsfordBread} | Spice: ${chelmsfordSpice} | Dishes (${chelmsfordSelectedCount}): ${selectedDishSummary}${
+        } | Date: ${deliveryDate} | Time: ${deliveryTimeSlot} | Bread: ${chelmsfordBread} | Spice: ${chelmsfordSpice} | Dishes (${chelmsfordSelectedCount}): ${selectedDishSummary}${
           specialInstructions.trim() ? ` | Special Instructions: ${specialInstructions.trim()}` : ''
         }`,
       };
@@ -920,6 +939,32 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                           );
                         })}
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Delivery Date & Time (Chelmsford closed Wednesdays; open 12 PM – 9/10 PM) */}
+                  <div className={styles.dateTimeGrid}>
+                    <div className={styles.sectionBlock}>
+                      <label className={styles.sectionLabel}>
+                        Delivery &amp; Store Pickup Available <span className={styles.requiredStar}>*</span>
+                      </label>
+                      <CustomDatePicker
+                        value={deliveryDate}
+                        onChange={(d) => setDeliveryDate(d)}
+                        closedDayOfWeek={3}
+                      />
+                    </div>
+
+                    <div className={styles.sectionBlock}>
+                      <label className={styles.sectionLabel}>
+                        Delivery &amp; Pickup Timing <span className={styles.requiredStar}>*</span>
+                      </label>
+                      <CustomTimeDropdown
+                        value={deliveryTimeSlot}
+                        onChange={(val) => setDeliveryTimeSlot(val)}
+                        lunchSlots={CHELMSFORD_LUNCH_SLOTS}
+                        lunchHeader="☀️ Lunch Slots (12:00 PM – 3:00 PM)"
+                      />
                     </div>
                   </div>
 
@@ -1866,7 +1911,9 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                           <Wheat size={16} className={styles.thIconLucide} /> Fresh Breads
                         </th>
                         <td className={styles.descTd}>
-                          Freshly made Soft Roti, Butter Naan, Tandoori Roti, or Paratha (cooked fresh to order)
+                          {isChelmsfordProduct
+                            ? 'Choice of 2 Whole Wheat Phulka Rotis or 1 Fresh Butter Naan (cooked fresh to order)'
+                            : 'Freshly made Soft Roti, Butter Naan, Tandoori Roti, or Paratha (cooked fresh to order)'}
                         </td>
                       </tr>
                       <tr>
@@ -1874,7 +1921,9 @@ export const ProductDetailClient: React.FC<ProductDetailClientProps> = ({
                           <CookingPot size={16} className={styles.thIconLucide} /> Main Dish / Sabzi
                         </th>
                         <td className={styles.descTd}>
-                          {mealType === 'Non-Veg' 
+                          {isChelmsfordProduct
+                            ? '100% Pure Vegetarian Veg & Paneer curries (Veg Jalfrezi, Veg Kadhi, Veg Kolhapuri, Veg Korma, Paneer Butter Masala, Paneer Tikka Masala, Kadai Paneer, Shahi Paneer)'
+                            : mealType === 'Non-Veg' 
                             ? 'Tender Chicken & Meat curries cooked with authentic spices'
                             : 'Seasonal Sabzi, Rich Paneer, or vegetable specialties prepared daily'}
                         </td>

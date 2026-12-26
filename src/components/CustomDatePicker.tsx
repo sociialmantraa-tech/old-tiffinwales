@@ -9,6 +9,8 @@ interface CustomDatePickerProps {
   onChange: (dateStr: string) => void;
   minDate?: string; // 'YYYY-MM-DD'
   className?: string;
+  /** 0=Sun, 1=Mon, 2=Tue (default Cambridge), 3=Wed (Chelmsford) */
+  closedDayOfWeek?: number;
 }
 
 const MONTH_NAMES = [
@@ -16,14 +18,14 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
-const WEEKDAYS = [
-  { label: 'Su', full: 'Sunday', isTuesday: false },
-  { label: 'Mo', full: 'Monday', isTuesday: false },
-  { label: 'Tu', full: 'Tuesday (Closed)', isTuesday: true },
-  { label: 'We', full: 'Wednesday', isTuesday: false },
-  { label: 'Th', full: 'Thursday', isTuesday: false },
-  { label: 'Fr', full: 'Friday', isTuesday: false },
-  { label: 'Sa', full: 'Saturday', isTuesday: false },
+const WEEKDAY_META = [
+  { dayIdx: 0, label: 'Su', full: 'Sunday' },
+  { dayIdx: 1, label: 'Mo', full: 'Monday' },
+  { dayIdx: 2, label: 'Tu', full: 'Tuesday' },
+  { dayIdx: 3, label: 'We', full: 'Wednesday' },
+  { dayIdx: 4, label: 'Th', full: 'Thursday' },
+  { dayIdx: 5, label: 'Fr', full: 'Friday' },
+  { dayIdx: 6, label: 'Sa', full: 'Saturday' },
 ];
 
 /**
@@ -31,6 +33,10 @@ const WEEKDAYS = [
  */
 export function isTuesday(date: Date): boolean {
   return date.getDay() === 2;
+}
+
+export function isClosedWeekday(date: Date, closedDayOfWeek = 2): boolean {
+  return date.getDay() === closedDayOfWeek;
 }
 
 /**
@@ -73,8 +79,10 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
   value,
   onChange,
   minDate,
-  className
+  className,
+  closedDayOfWeek = 2,
 }) => {
+  const closedDayName = WEEKDAY_META[closedDayOfWeek]?.full || 'Tuesday';
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -145,7 +153,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
 
   const handleSelectDay = (day: number) => {
     const selected = new Date(viewYear, viewMonth, day);
-    if (isTuesday(selected)) return; // Block Tuesdays
+    if (isClosedWeekday(selected, closedDayOfWeek)) return; // Block closed weekday
     if (selected.getTime() < minDateTime) return; // Block past dates
 
     const dateStr = formatDateToStr(selected);
@@ -158,8 +166,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     e.stopPropagation();
     const candidate = new Date();
     candidate.setHours(0, 0, 0, 0);
-    // If today is Tuesday, advance to Wednesday
-    if (isTuesday(candidate)) {
+    if (isClosedWeekday(candidate, closedDayOfWeek)) {
       candidate.setDate(candidate.getDate() + 1);
     }
     const dStr = formatDateToStr(candidate);
@@ -167,15 +174,15 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
     setIsOpen(false);
   };
 
-  // Quick Action: Tomorrow (if not Tuesday)
+  // Quick Action: Tomorrow (if not closed day)
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   tomorrow.setHours(0, 0, 0, 0);
-  const isTomorrowTuesday = isTuesday(tomorrow);
+  const isTomorrowClosed = isClosedWeekday(tomorrow, closedDayOfWeek);
 
   const handleSelectTomorrow = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (isTomorrowTuesday) return;
+    if (isTomorrowClosed) return;
     const dStr = formatDateToStr(tomorrow);
     onChange(dStr);
     setIsOpen(false);
@@ -240,7 +247,7 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
             >
               ⚡ Earliest Delivery
             </button>
-            {!isTomorrowTuesday && (
+            {!isTomorrowClosed && (
               <button
                 type="button"
                 className={styles.shortcutChip}
@@ -253,16 +260,19 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
 
           {/* Weekday Labels */}
           <div className={styles.weekdaysGrid}>
-            {WEEKDAYS.map((wd) => (
-              <div
-                key={wd.label}
-                className={`${styles.weekdayCell} ${wd.isTuesday ? styles.tuesdayHeader : ''}`}
-                title={wd.full}
-              >
-                {wd.label}
-                {wd.isTuesday && <span className={styles.offDot} title="Closed on Tuesdays">•</span>}
-              </div>
-            ))}
+            {WEEKDAY_META.map((wd) => {
+              const isClosedCol = wd.dayIdx === closedDayOfWeek;
+              return (
+                <div
+                  key={wd.label}
+                  className={`${styles.weekdayCell} ${isClosedCol ? styles.tuesdayHeader : ''}`}
+                  title={isClosedCol ? `${wd.full} (Closed)` : wd.full}
+                >
+                  {wd.label}
+                  {isClosedCol && <span className={styles.offDot} title={`Closed on ${wd.full}s`}>•</span>}
+                </div>
+              );
+            })}
           </div>
 
           {/* Days Grid */}
@@ -280,8 +290,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
               const dateStr = formatDateToStr(dateObj);
 
               const isPast = dateObj.getTime() < minDateTime;
-              const isClosedTuesday = isTuesday(dateObj);
-              const isDisabled = isPast || isClosedTuesday;
+              const isClosedDay = isClosedWeekday(dateObj, closedDayOfWeek);
+              const isDisabled = isPast || isClosedDay;
               const isSelected = value === dateStr;
               const isCurrentToday = dateStr === todayStr;
 
@@ -295,12 +305,12 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                     ${styles.dayCell}
                     ${isSelected ? styles.daySelected : ''}
                     ${isCurrentToday && !isSelected ? styles.dayToday : ''}
-                    ${isClosedTuesday ? styles.dayTuesdayBlocked : ''}
+                    ${isClosedDay ? styles.dayTuesdayBlocked : ''}
                     ${isPast ? styles.dayPastDisabled : ''}
                   `}
                   title={
-                    isClosedTuesday
-                      ? 'No delivery on Tuesdays (Kitchen Closed)'
+                    isClosedDay
+                      ? `No delivery on ${closedDayName}s (Kitchen Closed)`
                       : isPast
                       ? 'Past date unavailable'
                       : `Select ${formatDisplayDate(dateStr)}`
@@ -308,8 +318,8 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
                 >
                   <span className={styles.dayNumber}>{dayNumber}</span>
                   {isSelected && <Check size={11} className={styles.selectedCheck} />}
-                  {isClosedTuesday && <span className={styles.closedTag}>OFF</span>}
-                  {isCurrentToday && !isSelected && !isClosedTuesday && (
+                  {isClosedDay && <span className={styles.closedTag}>OFF</span>}
+                  {isCurrentToday && !isSelected && !isClosedDay && (
                     <span className={styles.todayIndicatorDot} />
                   )}
                 </button>
@@ -321,7 +331,15 @@ export const CustomDatePicker: React.FC<CustomDatePickerProps> = ({
           <div className={styles.calendarFooterBanner}>
             <Info size={13} className={styles.footerInfoIcon} />
             <span>
-              <strong>Note:</strong> Delivery available <strong>Wed – Mon</strong>. Tuesdays are closed for kitchen prep.
+              {closedDayOfWeek === 3 ? (
+                <>
+                  <strong>Note:</strong> Chelmsford kitchen is open <strong>Thu – Tue</strong>. Wednesdays are closed.
+                </>
+              ) : (
+                <>
+                  <strong>Note:</strong> Delivery available <strong>Wed – Mon</strong>. Tuesdays are closed for kitchen prep.
+                </>
+              )}
             </span>
           </div>
         </div>
